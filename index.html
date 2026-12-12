@@ -1,0 +1,1844 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BT Bhop World Records — Bảng Xếp Hạng Kỉ Lục</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --card: rgba(15, 23, 42, 0.82);
+      --card-solid: #0f172a;
+      --border: rgba(96, 185, 255, 0.18);
+      --border-hi: rgba(56, 217, 255, 0.45);
+      --text: #edf5ff;
+      --sub: #8ba4c8;
+      --cyan: #38d9ff;
+      --green: #38f294;
+      --gold: #ffd44d;
+      --silver: #d6e4f2;
+      --bronze: #ff9f66;
+      --pink: #ff5eb8;
+      --red: #ff6b7a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      background:
+        radial-gradient(960px 540px at 14% -8%, rgba(56, 217, 255, 0.15), transparent 60%),
+        radial-gradient(840px 500px at 88% 0%, rgba(124, 92, 255, 0.16), transparent 60%),
+        linear-gradient(180deg, #060912 0%, #0b1222 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px 16px 48px;
+    }
+    .container { max-width: 1160px; margin: 0 auto; }
+
+    /* Top Bar */
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 14px; padding: 16px 22px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 18px; backdrop-filter: blur(12px);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+      margin-bottom: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 13px; cursor: pointer; user-select: none; }
+    .badge-bt {
+      width: 44px; height: 44px; border-radius: 13px;
+      display: grid; place-items: center; font-weight: 900; font-size: 19px;
+      background: linear-gradient(135deg, #25b4ff, #6d5bff);
+      color: #fff; box-shadow: 0 0 22px rgba(56, 217, 255, 0.35);
+    }
+    .brand h1 { font-size: 20px; letter-spacing: 0.3px; }
+    .brand p { font-size: 12.5px; color: var(--sub); margin-top: 2px; }
+
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+    .filter-pill {
+      display: flex; align-items: center; gap: 7px;
+      background: rgba(7, 12, 24, 0.86); border: 1px solid var(--border);
+      padding: 6px 11px; border-radius: 11px; font-size: 13px; color: var(--sub);
+    }
+    .filter-pill input[type="checkbox"] { accent-color: var(--cyan); width: 15px; height: 15px; cursor: pointer; }
+    .filter-pill input[type="number"] {
+      width: 58px; background: #0d182d; color: var(--gold); font-weight: 700;
+      border: 1px solid rgba(255, 212, 77, 0.35); border-radius: 7px;
+      padding: 3px 6px; text-align: center; font-size: 13px;
+    }
+    .btn {
+      background: linear-gradient(135deg, #1b88ff, #38c9ff);
+      color: #04101f; font-weight: 700; border: none; border-radius: 10px;
+      padding: 8px 15px; font-size: 13px; cursor: pointer;
+      transition: transform 0.12s, filter 0.12s;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    .btn.ghost {
+      background: rgba(255,255,255,0.06); color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn.ghost:hover { border-color: var(--border-hi); background: rgba(56, 217, 255, 0.12); }
+    .btn.sm { padding: 6px 12px; font-size: 12.5px; border-radius: 8px; }
+    .btn.gold { background: linear-gradient(135deg, #ffbf2f, #ffe27a); color: #1b1200; }
+    .btn.green { background: linear-gradient(135deg, #25d682, #6bffb8); color: #021a0f; }
+
+    .status-bar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; font-size: 12.5px; color: var(--sub); margin-bottom: 18px; padding: 0 4px;
+    }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot.err { background: var(--red); box-shadow: 0 0 8px var(--red); }
+
+    /* ========== VIEW 1: MAP LIST ========== */
+    .list-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; margin-bottom: 16px;
+    }
+    .sec-title {
+      font-size: 14px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase;
+      color: #a8d4ff; display: flex; align-items: center; gap: 8px;
+    }
+    .sec-title::before {
+      content: ""; width: 4px; height: 15px; border-radius: 4px;
+      background: linear-gradient(180deg, var(--cyan), var(--green));
+    }
+    .search-box {
+      background: rgba(8, 13, 25, 0.85); border: 1px solid var(--border);
+      color: var(--text); border-radius: 10px; padding: 8px 13px;
+      font-size: 13px; width: 240px; outline: none;
+    }
+    .search-box:focus { border-color: var(--cyan); }
+
+    .maps-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 18px;
+    }
+    .map-tile {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 18px; overflow: hidden; cursor: pointer;
+      transition: transform 0.16s, border-color 0.16s, box-shadow 0.16s;
+      display: flex; flex-direction: column;
+    }
+    .map-tile:hover {
+      transform: translateY(-4px); border-color: var(--border-hi);
+      box-shadow: 0 14px 36px rgba(20, 120, 220, 0.22);
+    }
+    .tile-preview {
+      position: relative; height: 185px;
+      background: radial-gradient(circle at 50% 50%, #101c33 0%, #060a14 100%);
+      border-bottom: 1px solid var(--border); overflow: hidden;
+    }
+    .tile-preview canvas { width: 100%; height: 100%; display: block; }
+    .tile-id {
+      position: absolute; top: 12px; left: 12px;
+      background: rgba(7, 12, 24, 0.86); color: var(--cyan);
+      border: 1px solid rgba(56, 217, 255, 0.4);
+      padding: 4px 9px; border-radius: 8px; font-weight: 800; font-size: 11.5px;
+      backdrop-filter: blur(6px);
+    }
+    .tile-runs-badge {
+      position: absolute; top: 12px; right: 12px;
+      background: rgba(7, 12, 24, 0.86); color: #cde5ff;
+      border: 1px solid rgba(255,255,255,0.14);
+      padding: 4px 9px; border-radius: 8px; font-weight: 700; font-size: 11.5px;
+    }
+    .tile-info { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 12px; }
+    .tile-name { font-size: 19px; font-weight: 800; color: #fff; }
+    .tile-recs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .mini-rec {
+      background: rgba(7, 12, 24, 0.72); border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 11px; padding: 9px 11px;
+    }
+    .mini-rec .l { font-size: 10.5px; color: var(--sub); text-transform: uppercase; letter-spacing: 0.5px; }
+    .mini-rec .t { font-size: 17px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .mini-rec.wr .t { color: var(--gold); }
+    .mini-rec.vb .t { color: var(--green); }
+    .mini-rec .h { font-size: 11.5px; color: #cfe3fa; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tile-cta {
+      font-size: 12.5px; font-weight: 700; color: var(--cyan);
+      display: flex; justify-content: space-between; align-items: center;
+      padding-top: 4px; border-top: 1px solid rgba(255,255,255,0.06);
+    }
+
+    /* ========== VIEW 2: MAP DETAIL PAGE ========== */
+    .map-nav {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 20px;
+    }
+    .map-hero-center {
+      text-align: center; padding: 26px 22px 28px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 20px; margin-bottom: 22px;
+      box-shadow: 0 12px 38px rgba(0, 0, 0, 0.38);
+      background-image: radial-gradient(560px 220px at 50% 0%, rgba(56, 217, 255, 0.13), transparent 70%);
+    }
+    .map-hero-title {
+      display: inline-flex; align-items: center; gap: 10px; margin-bottom: 20px;
+    }
+    .map-hero-title h2 { font-size: 28px; font-weight: 900; letter-spacing: 0.3px; }
+    .center-records {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 18px;
+      max-width: 780px; margin: 0 auto;
+    }
+    .hero-rec-card {
+      flex: 1 1 300px; max-width: 370px;
+      background: rgba(7, 12, 24, 0.88);
+      border-radius: 16px; padding: 20px 22px;
+      border: 1px solid var(--border);
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+    }
+    .hero-rec-card.wr {
+      border-color: rgba(255, 212, 77, 0.48);
+      box-shadow: 0 0 28px rgba(255, 212, 77, 0.08);
+    }
+    .hero-rec-card.vb {
+      border-color: rgba(56, 242, 148, 0.42);
+      box-shadow: 0 0 28px rgba(56, 242, 148, 0.08);
+    }
+    .hero-rec-card .tag {
+      font-size: 11.5px; font-weight: 800; letter-spacing: 0.9px; text-transform: uppercase; color: var(--sub);
+    }
+    .hero-rec-card .big-time {
+      font-size: 36px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.15;
+    }
+    .hero-rec-card.wr .big-time { color: var(--gold); text-shadow: 0 0 20px rgba(255, 212, 77, 0.25); }
+    .hero-rec-card.vb .big-time { color: var(--green); text-shadow: 0 0 20px rgba(56, 242, 148, 0.22); }
+    .hero-rec-card .sub-holder { font-size: 14px; font-weight: 600; color: #dbeeff; margin-bottom: 8px; }
+
+    /* Leaderboard Table */
+    .board-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 18px; overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+    .board-head {
+      padding: 15px 20px; border-bottom: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      background: rgba(20, 36, 66, 0.35);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th {
+      text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.6px;
+      color: var(--sub); padding: 11px 14px; border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    td { padding: 13px 14px; border-bottom: 1px solid rgba(255,255,255,0.05); vertical-align: middle; }
+    tr.run-row { transition: background 0.12s; cursor: pointer; }
+    tr.run-row:hover td { background: rgba(56, 217, 255, 0.08); }
+    .rank-pill {
+      display: inline-grid; place-items: center; min-width: 34px; height: 28px; padding: 0 8px;
+      border-radius: 8px; font-weight: 900; font-size: 13px;
+      background: rgba(255,255,255,0.07); color: var(--sub);
+    }
+    .rank-1 { background: rgba(255, 212, 77, 0.22); color: var(--gold); border: 1px solid rgba(255, 212, 77, 0.45); }
+    .rank-2 { background: rgba(214, 228, 242, 0.20); color: var(--silver); border: 1px solid rgba(214, 228, 242, 0.38); }
+    .rank-3 { background: rgba(255, 159, 102, 0.20); color: var(--bronze); border: 1px solid rgba(255, 159, 102, 0.38); }
+    .mono { font-variant-numeric: tabular-nums; font-weight: 700; }
+    .delta-wr {
+      display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 800;
+      background: rgba(255, 212, 77, 0.16); color: var(--gold);
+    }
+    .delta-plus { color: #ff8e99; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .mode-switch {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 4px; border-radius: 12px;
+      background: rgba(7, 12, 24, 0.78);
+      border: 1px solid var(--border);
+    }
+    .mode-btn {
+      border: 0; border-radius: 8px; padding: 7px 13px;
+      font-size: 12.5px; font-weight: 800; cursor: pointer;
+      color: var(--sub); background: transparent; transition: all 0.15s;
+    }
+    .mode-btn:hover { color: #fff; background: rgba(255,255,255,0.06); }
+    .mode-btn.active-normal {
+      background: linear-gradient(135deg, rgba(56,242,148,0.24), rgba(56,217,255,0.22));
+      color: #6df7b8; box-shadow: inset 0 0 0 1px rgba(56,242,148,0.45);
+    }
+    .mode-btn.active-vip {
+      background: linear-gradient(135deg, rgba(255,212,77,0.26), rgba(255,159,102,0.22));
+      color: var(--gold); box-shadow: inset 0 0 0 1px rgba(255,212,77,0.5);
+    }
+    .mode-btn.active-full {
+      background: linear-gradient(135deg, rgba(167,139,250,0.26), rgba(56,217,255,0.22));
+      color: #c4b5fd; box-shadow: inset 0 0 0 1px rgba(167,139,250,0.5);
+    }
+    .cat-badge {
+      display: inline-block; padding: 2px 8px; border-radius: 6px;
+      font-size: 11px; font-weight: 800; letter-spacing: 0.3px;
+    }
+    .cat-badge.normal {
+      background: rgba(56, 242, 148, 0.15); color: #6df7b8;
+      border: 1px solid rgba(56, 242, 148, 0.35);
+    }
+    .cat-badge.vip {
+      background: rgba(255, 212, 77, 0.16); color: var(--gold);
+      border: 1px solid rgba(255, 212, 77, 0.42);
+    }
+    .lang-switch {
+      display: inline-flex; align-items: center; gap: 3px;
+      padding: 4px; border-radius: 12px;
+      background: rgba(7, 12, 24, 0.78);
+      border: 1px solid var(--border);
+    }
+    .lang-btn {
+      border: 0; border-radius: 8px; padding: 7px 10px;
+      font-size: 12px; font-weight: 800; cursor: pointer;
+      color: var(--sub); background: transparent; transition: all 0.15s;
+    }
+    .lang-btn:hover { color: #fff; background: rgba(255,255,255,0.06); }
+    .lang-btn.active {
+      background: rgba(56, 217, 255, 0.2);
+      color: var(--cyan);
+      box-shadow: inset 0 0 0 1px rgba(56, 217, 255, 0.45);
+    }
+
+    /* ========== VIEW 3: RUN DETAIL MODAL / DRAWER ========== */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 1000;
+      background: rgba(3, 6, 14, 0.78); backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center;
+      padding: 16px; overflow-y: auto;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 1080px; max-height: 92vh; overflow-y: auto;
+      background: #0b1222; border: 1px solid var(--border-hi);
+      border-radius: 20px; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.75);
+    }
+    .modal-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 18px 22px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(90deg, rgba(30, 80, 155, 0.28), rgba(11, 18, 34, 0.3));
+      position: sticky; top: 0; z-index: 5; backdrop-filter: blur(10px);
+    }
+    .modal-body {
+      display: grid; grid-template-columns: 1fr 1.25fr; gap: 20px; padding: 20px 22px;
+    }
+    @media (max-width: 900px) {
+      .modal-body { grid-template-columns: 1fr; }
+    }
+    .detail-metrics {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px;
+    }
+    .dm-box {
+      background: rgba(16, 26, 48, 0.8); border: 1px solid var(--border);
+      border-radius: 12px; padding: 11px 14px;
+    }
+    .dm-box .l { font-size: 11px; color: var(--sub); text-transform: uppercase; }
+    .dm-box .v { font-size: 19px; font-weight: 800; margin-top: 3px; font-variant-numeric: tabular-nums; }
+
+    .seg-badge {
+      display: inline-block; padding: 3px 9px; border-radius: 7px; font-weight: 700; font-size: 12px;
+      background: rgba(56, 217, 255, 0.12); color: #9be8ff;
+    }
+    .seg-badge.start { background: rgba(56, 242, 148, 0.14); color: var(--green); }
+    .seg-badge.finish { background: rgba(255, 94, 184, 0.15); color: var(--pink); }
+    .bar-wrap { width: 70px; height: 6px; background: rgba(255,255,255,0.08); border-radius: 6px; overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--cyan), var(--green)); border-radius: 6px; }
+
+    /* Interactive Real-Map Canvas */
+    .map-viewer-box {
+      background: #060a14; border: 1px solid var(--border);
+      border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .viewer-toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .viewer-canvas-wrap {
+      position: relative; width: 100%; aspect-ratio: 1 / 1;
+      border-radius: 12px; overflow: hidden;
+      background: radial-gradient(circle at 50% 50%, #0d172a 0%, #050811 100%);
+      border: 1px solid rgba(96, 185, 255, 0.15);
+      cursor: grab;
+    }
+    .viewer-canvas-wrap:active { cursor: grabbing; }
+    .viewer-canvas-wrap canvas { width: 100%; height: 100%; display: block; }
+    .terrain-hint {
+      font-size: 11.5px; color: #f6c96e; background: rgba(255, 212, 77, 0.10);
+      border: 1px solid rgba(255, 212, 77, 0.25); border-radius: 9px; padding: 8px 11px;
+    }
+    .legend {
+      display: flex; flex-wrap: wrap; gap: 12px; font-size: 11.5px; color: var(--sub);
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .lg-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+    .empty {
+      text-align: center; padding: 44px 18px; color: var(--sub);
+      background: var(--card); border: 1px dashed var(--border); border-radius: 18px;
+    }
+    footer {
+      text-align: center; margin-top: 34px; font-size: 12px; color: var(--sub); opacity: 0.78;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div class="brand" id="brandHome" title="Về danh sách bản đồ">
+        <div class="badge-bt">BT</div>
+        <div>
+          <h1>BT BHOP WORLD RECORDS</h1>
+          <p id="lblSubtitle">Bảng xếp hạng kỉ lục &amp; Bản đồ lộ trình thực tế</p>
+        </div>
+      </div>
+      <div class="controls" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div class="mode-switch" id="topModeSwitch" title="Chọn loại bảng xếp hạng">
+          <button class="mode-btn active-normal" data-board-mode="normal" title="Nhảy thường (Avg ≤ 880 & Max ≤ 1500)">Normal</button>
+          <button class="mode-btn" data-board-mode="vip" title="Chấp nhận mọi cách gia tốc (Avg > 880 hoặc Max > 1500)">VIP</button>
+          <button class="mode-btn" data-board-mode="full" title="Bảng xếp hạng tổng hợp cả Normal và VIP">Full</button>
+        </div>
+        <div class="lang-switch" id="langSwitch" title="Language / Ngôn ngữ / 语言">
+          <button class="lang-btn" data-lang="vi">VI</button>
+          <button class="lang-btn" data-lang="en">EN</button>
+          <button class="lang-btn" data-lang="zh">中文</button>
+        </div>
+        <button class="btn" id="btnRefresh">↻ Làm mới</button>
+      </div>
+    </div>
+
+    <div class="status-bar">
+      <div id="statusText"><span class="dot"></span>Đang kết nối Firebase...</div>
+      <div id="lastUpdate">Tự động cập nhật mỗi 30 giây</div>
+    </div>
+
+    <div id="appRoot"></div>
+
+    <footer id="lblFooter">
+      Dữ liệu đồng bộ trực tiếp từ Firebase Realtime Database (Chế độ chỉ xem) • BattleTeams Bhop Timer
+    </footer>
+  </div>
+
+  <!-- MODAL XEM CHI TIẾT KỈ LỤC & LỘ TRÌNH TRÊN BẢN ĐỒ THẬT -->
+  <div class="modal-backdrop" id="detailModal">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <div id="modalTitleWrap"></div>
+        <button class="btn ghost sm" id="btnCloseModal">✕ Đóng</button>
+      </div>
+      <div class="modal-body">
+        <div id="modalLeft"></div>
+        <div class="map-viewer-box">
+          <div class="viewer-toolbar">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn sm" id="btnReplay">▶ Phát lại</button>
+              <button class="btn ghost sm" id="btnToggleTerrain">🗺 Địa hình: BẬT</button>
+            </div>
+            <div style="display:flex;gap:5px;">
+              <button class="btn ghost sm" id="btnZoomIn">+</button>
+              <button class="btn ghost sm" id="btnZoomOut">−</button>
+              <button class="btn ghost sm" id="btnZoomReset">1:1</button>
+            </div>
+          </div>
+          <div class="viewer-canvas-wrap" id="viewerWrap">
+            <canvas id="detailCanvas"></canvas>
+          </div>
+          <div id="terrainHintBox"></div>
+          <div class="legend">
+            <span><i class="lg-dot" style="background:#38f294"></i>Start</span>
+            <span><i class="lg-dot" style="background:#38d9ff"></i>Checkpoint</span>
+            <span><i class="lg-dot" style="background:#ff5eb8"></i>Finish</span>
+            <span><i class="lg-dot" style="background:#ffffff"></i><span id="lblLegendPath">Đường nhảy (Tốc độ cao)</span></span>
+            <span id="lblLegendHint" style="margin-left:auto;color:#7aa2cc;">Cuộn chuột để Zoom • Kéo để di chuyển</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ================= CẤU HÌNH =================
+    const FIREBASE_URL = "https://k4-bhop-wr-default-rtdb.asia-southeast1.firebasedatabase.app/bhop_records.json";
+    const FIREBASE_MAPS_URL = "https://k4-bhop-wr-default-rtdb.asia-southeast1.firebasedatabase.app/bhop_maps.json";
+    const FALLBACK_MAP_NAMES = {
+      "31": "Sa mạc tử thần / Sa mạc II",
+      "49": "Italy",
+      "5003": "Frozen Ruin 1",
+      "5004": "Frozen Ruin 2"
+    };
+    const DISPLAY_MAP_OVERRIDES = {
+      "31": "Sa mạc tử thần / Sa mạc II"
+    };
+    const MAP_NAME_I18N = {
+      "31": { vi: "Sa mạc tử thần / Sa mạc II", en: "Death Desert / Desert II", zh: "死亡沙漠 / 沙漠II" },
+      "37": { vi: "Phế tích cổ (Old Ruins)", en: "Old Ruins", zh: "古老废墟 (Old Ruins)" },
+      "49": { vi: "Italy", en: "Italy", zh: "意大利 (Italy)" },
+      "5003": { vi: "Phế tích băng 1 (Frozen Ruin 1)", en: "Frozen Ruin 1", zh: "冰封废墟 1 (Frozen Ruin 1)" },
+      "5004": { vi: "Phế tích băng 2 (Frozen Ruin 2)", en: "Frozen Ruin 2", zh: "冰封废墟 2 (Frozen Ruin 2)" },
+      "791": { vi: "Công viên nước (Water Park)", en: "Water Park", zh: "水上乐园 (Water Park)" }
+    };
+    // ============================================
+
+    let cachedData = null;
+    let cachedMaps = null;
+    let searchQuery = "";
+    const NORMAL_AVG_LIMIT = 880;
+    const NORMAL_MAX_LIMIT = 1500;
+    let boardMode = "normal"; // "normal" (mặc định) | "vip" | "full"
+    let maxRunsPerPlayer = 5; // Mặc định hiển thị tối đa 5 kết quả tốt nhất cho mỗi người
+    let currentLang = (() => {
+      try {
+        const saved = localStorage.getItem("bt_bxh_lang");
+        return (saved === "en" || saved === "zh" || saved === "vi") ? saved : "vi";
+      } catch (e) { return "vi"; }
+    })();
+
+    const I18N = {
+      vi: {
+        pageTitle: "BT Bhop World Records — Bảng Xếp Hạng Kỉ Lục",
+        subtitle: "Bảng xếp hạng kỉ lục & Bản đồ lộ trình thực tế",
+        refresh: "↻ Làm mới",
+        connecting: "Đang kết nối Firebase...",
+        syncing: "Đang đồng bộ dữ liệu mới nhất...",
+        connected: "Đã kết nối trực tuyến • Chế độ chỉ xem",
+        autoUpdate: "Tự động cập nhật mỗi 30 giây",
+        updatedAt: "Cập nhật lúc {time} (tự làm mới mỗi 30s)",
+        loadErr: "Không tải được dữ liệu: {err}",
+        footer: "Dữ liệu đồng bộ trực tiếp từ Firebase Realtime Database (Chế độ chỉ xem) • BattleTeams Bhop Timer",
+        close: "✕ Đóng",
+        replay: "▶ Phát lại",
+        stop: "⏹ Dừng",
+        terrainOn: "🗺 Địa hình: BẬT",
+        terrainOff: "🗺 Địa hình: TẮT",
+        legendPath: "Đường nhảy (Tốc độ cao)",
+        legendHint: "Cuộn chuột để Zoom • Kéo để di chuyển",
+        selectMap: "Chọn bản đồ ({n} map)",
+        searchPlaceholder: "Tìm tên map hoặc số ID...",
+        emptyMaps: "Chưa có bản đồ nào có kỉ lục trên bảng xếp hạng hiện tại.",
+        emptySearch: "Không tìm thấy bản đồ phù hợp với \"{q}\".",
+        runsBadge: "{n} kỉ lục",
+        wrShort: "Kỉ lục thật (WR)",
+        vbShort: "Kỉ lục ảo",
+        noRecord: "Chưa có kỉ lục",
+        cpCount: "{n} chặng CP",
+        noSeg: "Chưa có chặng",
+        viewDetailCta: "Xem BXH & lộ trình chi tiết",
+        backList: "← Quay lại danh sách Map",
+        mapNotFound: "Không tìm thấy dữ liệu cho bản đồ này.",
+        recordsCountSub: "{n} thành tích trên BXH",
+        wrCardTitle: "🏆 Kỉ lục thật (World Record)",
+        vbCardTitle: "⚡ Kỉ lục ảo (Sum of Best)",
+        noTotalRecord: "Chưa có kỉ lục tổng",
+        openWrBtn: "Xem lộ trình WR #1",
+        openVbBtn: "Xem lộ trình Kỉ lục ảo",
+        vbSubCount: "Tổng hợp {n} chặng CP nhanh nhất",
+        noSegData: "Chưa có dữ liệu chặng",
+        modeNormal: "Normal (Không phụ trợ)",
+        modeVip: "VIP (Gia tốc)",
+        modeFull: "Full (Tất cả)",
+        boardTitle: "Bảng xếp hạng {mode} ({n})",
+        top5: "Top 5 / người",
+        top1: "Top 1 / người",
+        colRank: "Hạng",
+        colPlayer: "Người chơi",
+        colTime: "Thời gian",
+        colCatSpd: "Phân loại / Tốc độ",
+        colDelta: "Chênh lệch",
+        colDate: "Ngày lập",
+        colRoute: "Lộ trình",
+        emptyBoard: "Chưa có kỉ lục nào trên bảng xếp hạng {mode}.",
+        viewBtn: "Xem chi tiết →",
+        vbBadge: "KỈ LỤC ẢO",
+        vbModalSub: "Ghép {n} chặng nhanh nhất",
+        vbHolder: "Tổng hợp đa chặng",
+        vsWr1: "So với WR #1",
+        deltaVs1: "Chênh lệch vs #1",
+        noRunSegs: "Chưa có chi tiết từng chặng cho lượt này",
+        finishTime: "Thời gian hoàn thành",
+        avgSpd: "Tốc độ trung bình",
+        maxSpd: "Tốc độ tối đa",
+        segTimesTitle: "Thời gian từng chặng",
+        segCol: "Chặng",
+        segHolderCol: "Người giữ",
+        segRatioCol: "Tỉ trọng",
+        terrainMissing: "💡 Chưa có ảnh địa hình thật cho map này trên Cloud. Mở tool BattleTeams mới, vào map 1 lần và bấm <strong>Đồng bộ</strong> để tự động tải địa hình map thật lên web!"
+      },
+      en: {
+        pageTitle: "BT Bhop World Records — Live Leaderboard",
+        subtitle: "World Records Leaderboard & Real Route Map",
+        refresh: "↻ Refresh",
+        connecting: "Connecting to Firebase...",
+        syncing: "Syncing latest records...",
+        connected: "Connected online • View-only mode",
+        autoUpdate: "Auto-updates every 30 seconds",
+        updatedAt: "Updated at {time} (auto-refresh 30s)",
+        loadErr: "Failed to load data: {err}",
+        footer: "Live synced from Firebase Realtime Database (View-only) • BattleTeams Bhop Timer",
+        close: "✕ Close",
+        replay: "▶ Replay",
+        stop: "⏹ Stop",
+        terrainOn: "🗺 Terrain: ON",
+        terrainOff: "🗺 Terrain: OFF",
+        legendPath: "Jump Route (High Speed)",
+        legendHint: "Scroll to Zoom • Drag to Pan",
+        selectMap: "Select Map ({n} maps)",
+        searchPlaceholder: "Search map name or ID...",
+        emptyMaps: "No maps have records on the current leaderboard.",
+        emptySearch: "No maps found matching \"{q}\".",
+        runsBadge: "{n} records",
+        wrShort: "World Record (WR)",
+        vbShort: "Virtual Best",
+        noRecord: "No record yet",
+        cpCount: "{n} CP segments",
+        noSeg: "No segments",
+        viewDetailCta: "View leaderboard & route",
+        backList: "← Back to Map List",
+        mapNotFound: "Data not found for this map.",
+        recordsCountSub: "{n} runs on leaderboard",
+        wrCardTitle: "🏆 World Record",
+        vbCardTitle: "⚡ Virtual Best (Sum of Best)",
+        noTotalRecord: "No record yet",
+        openWrBtn: "View WR #1 Route",
+        openVbBtn: "View Virtual Best Route",
+        vbSubCount: "Sum of {n} fastest CP segments",
+        noSegData: "No segment data",
+        modeNormal: "Normal (No Boost)",
+        modeVip: "VIP (Boosted)",
+        modeFull: "Full (All)",
+        boardTitle: "Leaderboard — {mode} ({n})",
+        top5: "Top 5 / player",
+        top1: "Top 1 / player",
+        colRank: "Rank",
+        colPlayer: "Player",
+        colTime: "Time",
+        colCatSpd: "Category / Speed",
+        colDelta: "Delta",
+        colDate: "Date",
+        colRoute: "Route",
+        emptyBoard: "No records yet on {mode} leaderboard.",
+        viewBtn: "Details →",
+        vbBadge: "VIRTUAL BEST",
+        vbModalSub: "Combined {n} fastest segments",
+        vbHolder: "Multi-segment best",
+        vsWr1: "vs WR #1",
+        deltaVs1: "Delta vs #1",
+        noRunSegs: "No segment breakdown for this run",
+        finishTime: "Finish Time",
+        avgSpd: "Average Speed",
+        maxSpd: "Max Speed",
+        segTimesTitle: "Segment Times",
+        segCol: "Segment",
+        segHolderCol: "Holder",
+        segRatioCol: "Share",
+        terrainMissing: "💡 No real terrain image for this map on Cloud yet. Open the latest BattleTeams tool, enter the map once and click <strong>Sync</strong> to upload it!"
+      },
+      zh: {
+        pageTitle: "BT Bhop World Records — 实时纪录排行榜",
+        subtitle: "连跳纪录排行榜 & 真实地图路线",
+        refresh: "↻ 刷新",
+        connecting: "正在连接 Firebase...",
+        syncing: "正在同步最新数据...",
+        connected: "已在线连接 • 仅查看模式",
+        autoUpdate: "每 30 秒自动更新",
+        updatedAt: "更新于 {time} (每30秒自动刷新)",
+        loadErr: "加载数据失败: {err}",
+        footer: "数据直接同步自 Firebase 实时数据库 (仅查看) • BattleTeams Bhop Timer",
+        close: "✕ 关闭",
+        replay: "▶ 回放",
+        stop: "⏹ 停止",
+        terrainOn: "🗺 地形: 开启",
+        terrainOff: "🗺 地形: 关闭",
+        legendPath: "跳跃路线 (高速)",
+        legendHint: "滚轮缩放 • 拖动平移",
+        selectMap: "选择地图 ({n} 张)",
+        searchPlaceholder: "搜索地图名称或 ID...",
+        emptyMaps: "当前排行榜暂无任何地图纪录。",
+        emptySearch: "未找到匹配 \"{q}\" 的地图。",
+        runsBadge: "{n} 条纪录",
+        wrShort: "真实纪录 (WR)",
+        vbShort: "理论最佳 (Virtual)",
+        noRecord: "暂无纪录",
+        cpCount: "{n} 个分段",
+        noSeg: "暂无分段",
+        viewDetailCta: "查看排行榜与详细路线",
+        backList: "← 返回地图列表",
+        mapNotFound: "未找到该地图的数据。",
+        recordsCountSub: "排行榜共 {n} 条成绩",
+        wrCardTitle: "🏆 真实纪录 (World Record)",
+        vbCardTitle: "⚡ 理论最佳 (Sum of Best)",
+        noTotalRecord: "暂无总纪录",
+        openWrBtn: "查看 WR #1 路线",
+        openVbBtn: "查看理论最佳路线",
+        vbSubCount: "汇总 {n} 个最快分段",
+        noSegData: "暂无分段数据",
+        modeNormal: "Normal (无辅助)",
+        modeVip: "VIP (加速)",
+        modeFull: "Full (全部)",
+        boardTitle: "{mode} 排行榜 ({n})",
+        top5: "每人前 5 名",
+        top1: "每人前 1 名",
+        colRank: "排名",
+        colPlayer: "玩家",
+        colTime: "用时",
+        colCatSpd: "分类 / 速度",
+        colDelta: "差距",
+        colDate: "日期",
+        colRoute: "路线",
+        emptyBoard: "{mode} 排行榜暂无纪录。",
+        viewBtn: "查看详情 →",
+        vbBadge: "理论最佳",
+        vbModalSub: "组合 {n} 个最快分段",
+        vbHolder: "多分段最佳汇总",
+        vsWr1: "对比 WR #1",
+        deltaVs1: "与 #1 差距",
+        noRunSegs: "该次成绩暂无分段明细",
+        finishTime: "完成时间",
+        avgSpd: "平均速度",
+        maxSpd: "最高速度",
+        segTimesTitle: "各分段用时",
+        segCol: "分段",
+        segHolderCol: "保持者",
+        segRatioCol: "占比",
+        terrainMissing: "💡 云端暂无该地图的真实地形图。请打开新版 BattleTeams 工具，进入该地图一次并点击 <strong>同步</strong> 即可自动上传！"
+      }
+    };
+
+    function t(key, vars) {
+      const dict = I18N[currentLang] || I18N.vi;
+      let str = dict[key] || I18N.vi[key] || key;
+      if (vars) {
+        for (const [k, v] of Object.entries(vars)) {
+          str = str.split("{" + k + "}").join(String(v));
+        }
+      }
+      return str;
+    }
+
+    function applyStaticTranslations() {
+      document.title = t("pageTitle");
+      const sub = document.getElementById("lblSubtitle");
+      if (sub) sub.textContent = t("subtitle");
+      const btnRef = document.getElementById("btnRefresh");
+      if (btnRef) btnRef.textContent = t("refresh");
+      const foot = document.getElementById("lblFooter");
+      if (foot) foot.textContent = t("footer");
+      const btnClose = document.getElementById("btnCloseModal");
+      if (btnClose) btnClose.textContent = t("close");
+      const btnRep = document.getElementById("btnReplay");
+      if (btnRep) btnRep.textContent = viewerState.replaying ? t("stop") : t("replay");
+      const btnTer = document.getElementById("btnToggleTerrain");
+      if (btnTer) btnTer.textContent = viewerState.showTerrain ? t("terrainOn") : t("terrainOff");
+      const lgP = document.getElementById("lblLegendPath");
+      if (lgP) lgP.textContent = t("legendPath");
+      const lgH = document.getElementById("lblLegendHint");
+      if (lgH) lgH.textContent = t("legendHint");
+      document.querySelectorAll("#langSwitch [data-lang]").forEach((btn) => {
+        btn.classList.toggle("active", btn.getAttribute("data-lang") === currentLang);
+      });
+    }
+
+    function setLang(lang) {
+      if (lang !== "vi" && lang !== "en" && lang !== "zh") lang = "vi";
+      currentLang = lang;
+      try { localStorage.setItem("bt_bxh_lang", lang); } catch (e) {}
+      applyStaticTranslations();
+      if (cachedData) {
+        const st = document.getElementById("statusText");
+        if (st) st.innerHTML = `<span class="dot"></span>${esc(t("connected"))}`;
+        const lu = document.getElementById("lastUpdate");
+        if (lu) lu.textContent = t("autoUpdate");
+      }
+      renderApp();
+    }
+    const terrainImageCache = new Map(); // mapKey -> { img, loaded, minx, maxx, minz, maxz }
+
+    // Viewer state (modal)
+    let viewerState = {
+      open: false,
+      mapKey: null,
+      lines: [],
+      terrain: null,
+      zoom: 1,
+      panX: 0,
+      panY: 0,
+      showTerrain: true,
+      replaying: false,
+      replayIdx: 0,
+      rafId: 0,
+      dragging: false,
+      dragStartX: 0,
+      dragStartY: 0
+    };
+
+    function fmtTime(sec) {
+      if (typeof sec !== "number" || !isFinite(sec) || sec <= 0) return "--:--.--";
+      const totalCs = Math.round(sec * 100);
+      const m = Math.floor(totalCs / 6000);
+      const s = Math.floor((totalCs / 100) % 60);
+      const cs = totalCs % 100;
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${pad(m)}:${pad(s)}.${pad(cs)}`;
+    }
+
+    function fmtSec(sec) {
+      if (typeof sec !== "number" || !isFinite(sec) || sec <= 0) return "--";
+      return sec.toFixed(2) + "s";
+    }
+
+    function esc(str) {
+      return String(str ?? "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function stripRegionPrefix(name) {
+      let s = String(name ?? "").trim();
+      while (/^\[(MB|MN)\]\s*/i.test(s)) {
+        s = s.replace(/^\[(MB|MN)\]\s*/i, "").trim();
+      }
+      return s;
+    }
+
+    function getMapName(mapKey, m) {
+      const id = mapKey.slice(1);
+      if (MAP_NAME_I18N[id] && MAP_NAME_I18N[id][currentLang]) {
+        return MAP_NAME_I18N[id][currentLang];
+      }
+      if (DISPLAY_MAP_OVERRIDES[id]) return DISPLAY_MAP_OVERRIDES[id];
+      if (m && typeof m.name === "string" && m.name.trim().length > 0) return m.name.trim();
+      if (FALLBACK_MAP_NAMES[id]) return FALLBACK_MAP_NAMES[id];
+      if (currentLang === "zh") return `地图 #${id}`;
+      return `Map #${id}`;
+    }
+
+    function parsePath(pathStr) {
+      if (!pathStr || typeof pathStr !== "string") return [];
+      const pts = [];
+      const parts = pathStr.split(";");
+      for (let i = 0; i < parts.length; i++) {
+        const p = parts[i].split(",");
+        if (p.length < 3) continue;
+        const x = parseFloat(p[0]);
+        const y = parseFloat(p[1]);
+        const z = parseFloat(p[2]);
+        const spd = p.length >= 4 ? parseFloat(p[3]) : 350;
+        if (isFinite(x) && isFinite(y)) {
+          pts.push({ ux: -y, uz: x, z: isFinite(z) ? z : 0, spd: isFinite(spd) ? spd : 350 });
+        }
+      }
+      return pts;
+    }
+
+    function parseRunSegsCsv(csv) {
+      const map = new Map();
+      if (!csv || typeof csv !== "string") return map;
+      for (const item of csv.split(",")) {
+        const kv = item.split(":");
+        if (kv.length !== 2) continue;
+        const idx = parseInt(kv[0], 10);
+        const val = parseFloat(kv[1]);
+        if (isFinite(idx) && idx >= 0 && isFinite(val) && val > 0) map.set(idx, val);
+      }
+      return map;
+    }
+
+    function getTerrainEntry(mapKey, m, onReady) {
+      if (!m || !m.terrain || typeof m.terrain.img !== "string" || !m.terrain.img.startsWith("data:image")) {
+        return null;
+      }
+      let entry = terrainImageCache.get(mapKey);
+      if (entry && entry.src === m.terrain.img) return entry;
+      const img = new Image();
+      entry = {
+        src: m.terrain.img,
+        img,
+        loaded: false,
+        minx: Number(m.terrain.minx) || 0,
+        maxx: Number(m.terrain.maxx) || 1,
+        minz: Number(m.terrain.minz) || 0,
+        maxz: Number(m.terrain.maxz) || 1
+      };
+      terrainImageCache.set(mapKey, entry);
+      img.onload = () => {
+        entry.loaded = true;
+        if (onReady) onReady();
+      };
+      img.src = m.terrain.img;
+      return entry;
+    }
+
+    function computePathSpeedStats(pathStr) {
+      const pts = parsePath(pathStr);
+      let sum = 0, cnt = 0, max = 0;
+      for (const p of pts) {
+        if (p.spd > 10) { sum += p.spd; cnt++; if (p.spd > max) max = p.spd; }
+      }
+      return {
+        avgSpd: cnt > 0 ? Math.round(sum / cnt) : 0,
+        maxSpd: Math.round(max)
+      };
+    }
+
+    function classifyRun(rv, pathStr) {
+      const st = computePathSpeedStats(pathStr);
+      const avgSpd = st.avgSpd > 0 ? st.avgSpd : (rv && typeof rv.avg === "number" ? Math.round(rv.avg) : 0);
+      const maxSpd = st.maxSpd > 0 ? st.maxSpd : (rv && typeof rv.max === "number" ? Math.round(rv.max) : 0);
+      const hasNoSpeedData = (avgSpd <= 0 || maxSpd <= 0) && !(rv && (rv.vip === 0 || rv.vip === false));
+      const isVip = !!(
+        (rv && (rv.vip === 1 || rv.vip === true)) ||
+        hasNoSpeedData ||
+        avgSpd > NORMAL_AVG_LIMIT ||
+        maxSpd > NORMAL_MAX_LIMIT
+      );
+      return { avgSpd, maxSpd, isVip };
+    }
+
+    function setBoardMode(mode) {
+      if (mode !== "normal" && mode !== "vip" && mode !== "full") mode = "normal";
+      boardMode = mode;
+      document.querySelectorAll("[data-board-mode]").forEach((btn) => {
+        const m = btn.getAttribute("data-board-mode");
+        btn.classList.remove("active-normal", "active-vip", "active-full");
+        if (m === boardMode) btn.classList.add("active-" + boardMode);
+      });
+      renderApp();
+    }
+
+    function parseIniPoint(lineVal) {
+      if (!lineVal || typeof lineVal !== "string") return null;
+      const parts = lineVal.split(",");
+      if (parts.length < 2) return null;
+      const x = parseFloat(parts[0]);
+      const y = parseFloat(parts[1]);
+      if (!isFinite(x) || !isFinite(y)) return null;
+      return { ux: -y, uz: x };
+    }
+
+    function getOfficialMapLayout(mapKey) {
+      if (!cachedMaps || typeof cachedMaps !== "object") return { sc: 0, lh: "", requireLh: false, startPt: null, cpPts: [], finishPt: null };
+      const bm = cachedMaps[mapKey] || (mapKey === "m31" ? cachedMaps["m1"] : null);
+      if (!bm || typeof bm !== "object") return { sc: 0, lh: "", requireLh: false, startPt: null, cpPts: [], finishPt: null };
+      let sc = (typeof bm.sc === "number" && bm.sc > 0) ? bm.sc : 0;
+      let startPt = null, finishPt = null;
+      const cpPts = [];
+      if (typeof bm.ini === "string") {
+        const lines = bm.ini.split(/\r?\n/);
+        const cpMap = new Map();
+        for (const ln of lines) {
+          const eq = ln.indexOf("=");
+          if (eq <= 0) continue;
+          const k = ln.slice(0, eq).trim().toLowerCase();
+          const v = ln.slice(eq + 1).trim();
+          if (k === "start") startPt = parseIniPoint(v);
+          else if (k === "finish") finishPt = parseIniPoint(v);
+          else if (/^cp\d+$/.test(k)) {
+            const pt = parseIniPoint(v);
+            if (pt) cpMap.set(parseInt(k.slice(2), 10), pt);
+          }
+        }
+        const sortedIdx = Array.from(cpMap.keys()).sort((a, b) => a - b);
+        for (const idx of sortedIdx) cpPts.push(cpMap.get(idx));
+        if (sc <= 0) sc = cpPts.length + 1;
+      }
+      const lh = (typeof bm.lh === "string") ? bm.lh : "";
+      const requireLh = !!bm.require_lh;
+      return { sc, lh, requireLh, startPt, cpPts, finishPt };
+    }
+
+    function extractMapData(mapKey, m) {
+      const useLimit = false;
+      const limitSec = 0;
+      const layout = getOfficialMapLayout(mapKey);
+
+      // 1) Thu thập các chặng từ m.segs trên Cloud (chỉ lọc theo lh nếu đã có ít nhất 1 chặng gắn lh mới)
+      const segsObj = (m.segs && typeof m.segs === "object") ? m.segs : {};
+      const segEntries = Object.entries(segsObj)
+        .filter(([sk, sv]) => /^s\d+$/.test(sk) && sv && typeof sv === "object" && typeof sv.t === "number" && sv.t > 0);
+      const hasMatchingLh = !!(layout.requireLh && layout.lh && segEntries.some(([, sv]) => sv.lh === layout.lh));
+
+      const cloudSegs = segEntries
+        .filter(([sk, sv]) => {
+          const idx = parseInt(sk.slice(1), 10);
+          if (layout.sc > 0 && idx >= layout.sc) return false;
+          if (hasMatchingLh && sv.lh !== layout.lh) return false;
+          return true;
+        })
+        .map(([sk, sv]) => {
+          const pStr = typeof sv.p === "string" ? sv.p : "";
+          const sCls = classifyRun(null, pStr);
+          return {
+            idx: parseInt(sk.slice(1), 10),
+            t: sv.t,
+            h: typeof sv.h === "string" ? (stripRegionPrefix(sv.h) || sv.h.trim()) : "",
+            p: pStr,
+            isVip: sCls.isVip
+          };
+        })
+        .sort((a, b) => a.idx - b.idx);
+
+      const cloudSegJoinedPath = cloudSegs.map((s) => s.p).filter(Boolean).join(";");
+
+      // 2) Runs leaderboard (#1, #2, #3...) — chuẩn hóa bỏ tiền tố [MB]/[MN] để không tách trùng người chơi
+      const allRuns = [];
+      const seenKey = new Map();
+      if (m.runs && typeof m.runs === "object") {
+        for (const [rk, rv] of Object.entries(m.runs)) {
+          if (!rv || typeof rv !== "object" || typeof rv.t !== "number" || rv.t <= 0) continue;
+          if (useLimit && rv.t >= limitSec) continue;
+          const rawH = (typeof rv.h === "string" && rv.h.trim()) ? rv.h.trim() : ((typeof rv.n === "string" && rv.n.trim()) ? rv.n.trim() : "Player");
+          const h = stripRegionPrefix(rawH) || rawH;
+          let pStr = typeof rv.p === "string" ? rv.p : "";
+          const isLegacyWr = typeof m.total === "number" && Math.abs(rv.t - m.total) < 0.02;
+          const clsPath = pStr || (isLegacyWr ? cloudSegJoinedPath : "");
+          const cls = classifyRun(rv, clsPath);
+          const sig = h.toLowerCase() + "_" + rv.t.toFixed(2);
+          if (seenKey.has(sig)) continue;
+          allRuns.push({
+            id: rk,
+            t: rv.t,
+            h,
+            d: typeof rv.d === "string" ? rv.d : "",
+            segsMap: parseRunSegsCsv(rv.segs),
+            p: pStr,
+            avgSpd: cls.avgSpd,
+            maxSpd: cls.maxSpd,
+            isVip: cls.isVip
+          });
+          seenKey.set(sig, allRuns.length - 1);
+        }
+      }
+
+      // Bảo đảm kỉ lục tổng WR (m.total) luôn nằm trên BXH kể cả khi dữ liệu cũ chưa có node runs
+      if (typeof m.total === "number" && m.total > 0 && (!useLimit || m.total < limitSec)) {
+        const rawTh = (typeof m.total_holder === "string" && m.total_holder.trim()) ? m.total_holder.trim() : "Player";
+        const th = stripRegionPrefix(rawTh) || rawTh;
+        const legacyPath = typeof m.full_path === "string" ? m.full_path : "";
+        const cls = classifyRun(null, legacyPath || cloudSegJoinedPath);
+        const sig = th.toLowerCase() + "_" + m.total.toFixed(2);
+        const existingIdx = seenKey.has(sig) ? seenKey.get(sig) : -1;
+        if (existingIdx < 0 || (cls.avgSpd > 0 && allRuns[existingIdx].avgSpd <= 0)) {
+          const fallbackSegs = new Map();
+          for (const s of cloudSegs) fallbackSegs.set(s.idx, s.t);
+          const legacyRun = {
+            id: "wr_legacy",
+            t: m.total,
+            h: th,
+            d: "",
+            segsMap: fallbackSegs,
+            p: legacyPath,
+            avgSpd: cls.avgSpd,
+            maxSpd: cls.maxSpd,
+            isVip: cls.isVip
+          };
+          if (existingIdx >= 0) allRuns[existingIdx] = legacyRun;
+          else allRuns.push(legacyRun);
+        }
+      }
+
+      const runs = allRuns.filter((r) => {
+        if (boardMode === "normal") return !r.isVip;
+        if (boardMode === "vip") return r.isVip;
+        return true;
+      });
+      runs.sort((a, b) => a.t - b.t);
+
+      // 3) Kỉ lục ảo (Virtual Best) tính riêng theo đúng chế độ Normal / VIP / Full
+      const segBestMap = new Map();
+      for (const cs of cloudSegs) {
+        const matchMode = (boardMode === "full") || (boardMode === "normal" && !cs.isVip) || (boardMode === "vip" && cs.isVip);
+        if (!matchMode) continue;
+        if (!segBestMap.has(cs.idx) || cs.t < segBestMap.get(cs.idx).t) {
+          segBestMap.set(cs.idx, { idx: cs.idx, t: cs.t, h: cs.h, p: cs.p });
+        }
+      }
+      for (const r of runs) {
+        if (!r.segsMap || r.segsMap.size === 0) continue;
+        for (const [sIdx, sTime] of r.segsMap.entries()) {
+          if (sTime <= 0) continue;
+          if (layout.sc > 0 && sIdx >= layout.sc) continue;
+          if (hasMatchingLh) {
+            const matchingLh = cloudSegs.find((cs) => cs.idx === sIdx && Math.abs(cs.t - sTime) < 0.005);
+            if (!matchingLh) continue;
+          }
+          const prev = segBestMap.get(sIdx);
+          if (!prev || sTime < prev.t) {
+            const matchingCloud = cloudSegs.find((cs) => cs.idx === sIdx && Math.abs(cs.t - sTime) < 0.005);
+            segBestMap.set(sIdx, {
+              idx: sIdx,
+              t: sTime,
+              h: r.h,
+              p: matchingCloud ? matchingCloud.p : ""
+            });
+          }
+        }
+      }
+      const segList = Array.from(segBestMap.values()).sort((a, b) => a.idx - b.idx);
+      let vBest = 0;
+      for (const s of segList) vBest += s.t;
+
+      // Giới hạn tối đa maxRunsPerPlayer (mặc định 5 kết quả) tốt nhất cho mỗi người chơi
+      const perPlayerCount = new Map();
+      const filteredRuns = [];
+      for (const r of runs) {
+        const pk = stripRegionPrefix(r.h).toLowerCase();
+        const cnt = (perPlayerCount.get(pk) || 0) + 1;
+        if (cnt > maxRunsPerPlayer) continue;
+        perPlayerCount.set(pk, cnt);
+        r.playerAttempt = cnt;
+        filteredRuns.push(r);
+      }
+
+      const wrRun = filteredRuns.length > 0 ? filteredRuns[0] : null;
+      return {
+        mapKey,
+        idNum: mapKey.slice(1),
+        name: getMapName(mapKey, m),
+        raw: m,
+        segList,
+        vBest,
+        runs: filteredRuns,
+        wrRun,
+        layout,
+        useLimit,
+        limitSec
+      };
+    }
+
+    function speedColor(spd) {
+      const t = Math.max(0, Math.min(1, (spd - 320) / 550));
+      const r = Math.round(175 + (255 - 175) * t);
+      const g = Math.round(230 + (255 - 230) * t);
+      const b = 255;
+      return `rgb(${r},${g},${b})`;
+    }
+
+    function renderMapCanvas(canvas, lines, terrain, opts) {
+      const ctx = canvas.getContext("2d");
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(220, Math.round(canvas.clientWidth || 340));
+      const h = Math.max(170, Math.round(canvas.clientHeight || 340));
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      const zoom = (opts && opts.zoom) || 1;
+      const panX = (opts && opts.panX) || 0;
+      const panY = (opts && opts.panY) || 0;
+      const showTerrain = !opts || opts.showTerrain !== false;
+      const isThumb = Boolean(opts && opts.isThumb);
+
+      // Tính khung bao (ưu tiên khung vừa cả đường nhảy; nếu chưa có đường thì dùng khung địa hình map)
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      const validLines = (lines || []).filter((l) => l && l.length >= 2);
+      for (const line of validLines) {
+        for (const pt of line) {
+          if (pt.ux < minX) minX = pt.ux;
+          if (pt.ux > maxX) maxX = pt.ux;
+          if (pt.uz < minZ) minZ = pt.uz;
+          if (pt.uz > maxZ) maxZ = pt.uz;
+        }
+      }
+      const layout = opts && opts.layout;
+      if (layout) {
+        if (layout.startPt) {
+          if (layout.startPt.ux < minX) minX = layout.startPt.ux;
+          if (layout.startPt.ux > maxX) maxX = layout.startPt.ux;
+          if (layout.startPt.uz < minZ) minZ = layout.startPt.uz;
+          if (layout.startPt.uz > maxZ) maxZ = layout.startPt.uz;
+        }
+        if (layout.finishPt) {
+          if (layout.finishPt.ux < minX) minX = layout.finishPt.ux;
+          if (layout.finishPt.ux > maxX) maxX = layout.finishPt.ux;
+          if (layout.finishPt.uz < minZ) minZ = layout.finishPt.uz;
+          if (layout.finishPt.uz > maxZ) maxZ = layout.finishPt.uz;
+        }
+        if (layout.cpPts) {
+          for (const cp of layout.cpPts) {
+            if (cp.ux < minX) minX = cp.ux;
+            if (cp.ux > maxX) maxX = cp.ux;
+            if (cp.uz < minZ) minZ = cp.uz;
+            if (cp.uz > maxZ) maxZ = cp.uz;
+          }
+        }
+      }
+      if (!isFinite(minX) && terrain) {
+        minX = terrain.minx; maxX = terrain.maxx;
+        minZ = terrain.minz; maxZ = terrain.maxz;
+      }
+      if (!isFinite(minX)) {
+        ctx.fillStyle = "#6f89ad";
+        ctx.font = "13px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("Chưa có dữ liệu bản đồ", w / 2, h / 2);
+        return;
+      }
+
+      // Thêm lề 12% quanh đường đi để nhìn rõ tường map bao quanh hành lang
+      const rawSpanX = Math.max(maxX - minX, 300);
+      const rawSpanZ = Math.max(maxZ - minZ, 300);
+      const padWorld = Math.max(rawSpanX, rawSpanZ) * (isThumb ? 0.14 : 0.12);
+      const span = Math.max(rawSpanX, rawSpanZ) + padWorld * 2;
+      const midX = (minX + maxX) / 2;
+      const midZ = (minZ + maxZ) / 2;
+
+      const baseScale = (Math.min(w, h) - (isThumb ? 18 : 28)) / span;
+      const scale = baseScale * zoom;
+      const cx = w / 2 + panX;
+      const cy = h / 2 + panY;
+
+      const toPx = (ux, uz) => ({
+        x: cx + (ux - midX) * scale,
+        y: cy - (uz - midZ) * scale
+      });
+
+      // 1) Lưới nền nhẹ
+      ctx.strokeStyle = "rgba(86, 170, 255, 0.06)";
+      ctx.lineWidth = 1;
+      const step = isThumb ? 48 : 64;
+      for (let gx = (cx % step); gx < w; gx += step) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+      }
+      for (let gy = (cy % step); gy < h; gy += step) {
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+      }
+
+      // 2) VẼ ĐỊA HÌNH THẬT CỦA MAP GAME (khớp 100.00% hệ tọa độ Unity XZ!)
+      if (showTerrain && terrain && terrain.loaded) {
+        const tl = toPx(terrain.minx, terrain.maxz);
+        const br = toPx(terrain.maxx, terrain.minz);
+        ctx.save();
+        ctx.globalAlpha = isThumb ? 0.88 : 0.96;
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(terrain.img, tl.x, tl.y, br.x - tl.x, br.y - tl.y);
+        ctx.restore();
+      }
+
+      if (validLines.length === 0) return;
+
+      // 3) VẼ LỘ TRÌNH DI CHUYỂN (mảnh, sáng nổi bật trên nền địa hình thật)
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      const lineW = isThumb ? 2.0 : Math.max(1.8, Math.min(3.4, 2.3 * Math.sqrt(zoom)));
+
+      // Viền bóng tối nhẹ để đường trắng nổi cực rõ trên nền tường sáng
+      ctx.strokeStyle = "rgba(0, 0, 0, 0.58)";
+      ctx.lineWidth = lineW + 2.2;
+      for (const line of validLines) {
+        ctx.beginPath();
+        for (let i = 0; i < line.length; i++) {
+          const p = toPx(line[i].ux, line[i].uz);
+          if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+        }
+        ctx.stroke();
+      }
+
+      // Nét lộ trình chính (trắng / xanh băng)
+      ctx.lineWidth = lineW;
+      for (const line of validLines) {
+        for (let i = 0; i < line.length - 1; i++) {
+          const a = toPx(line[i].ux, line[i].uz);
+          const b = toPx(line[i + 1].ux, line[i + 1].uz);
+          ctx.strokeStyle = speedColor(line[i].spd);
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        }
+      }
+
+      // 4) Mốc Start / CP / Finish
+      const drawDot = (pt, col, label) => {
+        const p = toPx(pt.ux, pt.uz);
+        const r = isThumb ? 3.5 : 4.5;
+        ctx.fillStyle = "rgba(0,0,0,0.85)";
+        ctx.beginPath(); ctx.arc(p.x, p.y, r + 1.8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
+        if (label && !isThumb) {
+          ctx.font = "bold 11.5px Segoe UI, sans-serif";
+          ctx.fillStyle = "#000";
+          ctx.textAlign = "center";
+          ctx.fillText(label, p.x + 1, p.y - 9);
+          ctx.fillStyle = col;
+          ctx.fillText(label, p.x, p.y - 10);
+        }
+      };
+
+      if (layout && layout.startPt && layout.finishPt && layout.cpPts && layout.cpPts.length > 0) {
+        drawDot(layout.startPt, "#38f294", "START");
+        for (let s = 0; s < layout.cpPts.length; s++) {
+          drawDot(layout.cpPts[s], "#38d9ff", `CP${s + 1}`);
+        }
+        drawDot(layout.finishPt, "#ff5eb8", "FINISH");
+      } else {
+        const firstLine = validLines[0];
+        const lastLine = validLines[validLines.length - 1];
+        drawDot(firstLine[0], "#38f294", "START");
+        if (validLines.length > 1) {
+          for (let s = 0; s < validLines.length - 1; s++) {
+            const l = validLines[s];
+            drawDot(l[l.length - 1], "#38d9ff", `CP${s + 1}`);
+          }
+        }
+        drawDot(lastLine[lastLine.length - 1], "#ff5eb8", "FINISH");
+      }
+
+      // 5) Chấm phát lại (Replay animation)
+      if (opts && opts.replayPt) {
+        const rp = toPx(opts.replayPt.ux, opts.replayPt.uz);
+        ctx.fillStyle = "rgba(255, 212, 77, 0.32)";
+        ctx.beginPath(); ctx.arc(rp.x, rp.y, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffd44d";
+        ctx.beginPath(); ctx.arc(rp.x, rp.y, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+    }
+
+    // ==================== ROUTING & VIEWS ====================
+    function getRoute() {
+      const h = (window.location.hash || "#/").trim();
+      const m = /^#\/map\/(\d+)$/.exec(h);
+      if (m) return { page: "map", mapKey: "m" + m[1] };
+      return { page: "list" };
+    }
+
+    function navigate(hash) {
+      window.location.hash = hash;
+    }
+
+    function renderApp() {
+      const root = document.getElementById("appRoot");
+      if (!cachedData || typeof cachedData !== "object") {
+        root.innerHTML = `<div class="empty">Đang chờ dữ liệu từ Firebase...</div>`;
+        return;
+      }
+
+      const route = getRoute();
+      if (route.page === "map") {
+        renderMapDetailPage(root, route.mapKey);
+      } else {
+        renderMapListPage(root);
+      }
+    }
+
+    // ---------- TRANG 1: DANH SÁCH MAP ----------
+    function renderMapListPage(root) {
+      const entries = Object.entries(cachedData)
+        .filter(([k, v]) => /^m\d+$/.test(k) && v && typeof v === "object")
+        .map(([k, v]) => extractMapData(k, v))
+        .filter((md) => md.runs.length > 0)
+        .sort((a, b) => parseInt(a.idNum, 10) - parseInt(b.idNum, 10));
+
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = q
+        ? entries.filter((e) => e.name.toLowerCase().includes(q) || ("map #" + e.idNum).includes(q) || e.idNum === q)
+        : entries;
+
+      if (entries.length === 0) {
+        root.innerHTML = `<div class="empty">${esc(t("emptyMaps"))}</div>`;
+        return;
+      }
+
+      const thumbJobs = [];
+      const tilesHtml = filtered.length === 0
+        ? `<div class="empty" style="grid-column:1/-1;">${esc(t("emptySearch", { q: searchQuery }))}</div>`
+        : filtered.map((md) => {
+            const cvId = `thumb_${md.mapKey}`;
+            const wrPts = (md.wrRun && md.wrRun.p) ? parsePath(md.wrRun.p) : [];
+            const segPaths = md.segList.map((s) => parsePath(s.p)).filter((p) => p.length >= 2);
+            const lines = wrPts.length >= 2 ? [wrPts] : segPaths;
+            thumbJobs.push({ cvId, mapKey: md.mapKey, raw: md.raw, lines, layout: md.layout });
+
+            const wrT = md.wrRun ? fmtTime(md.wrRun.t) : "--:--.--";
+            const wrH = md.wrRun ? `🏆 ${esc(md.wrRun.h)}` : t("noRecord");
+            const vbT = md.vBest > 0 ? fmtTime(md.vBest) : "--:--.--";
+            const vbSub = md.segList.length > 0 ? t("cpCount", { n: md.segList.length }) : t("noSeg");
+
+            return `
+              <div class="map-tile" data-map="${md.idNum}">
+                <div class="tile-preview">
+                  <canvas id="${cvId}"></canvas>
+                  <span class="tile-id">MAP #${esc(md.idNum)}</span>
+                  <span class="tile-runs-badge">${esc(t("runsBadge", { n: md.runs.length }))}</span>
+                </div>
+                <div class="tile-info">
+                  <div class="tile-name">${esc(md.name)}</div>
+                  <div class="tile-recs">
+                    <div class="mini-rec wr">
+                      <div class="l">${esc(t("wrShort"))}</div>
+                      <div class="t">${wrT}</div>
+                      <div class="h">${wrH}</div>
+                    </div>
+                    <div class="mini-rec vb">
+                      <div class="l">${esc(t("vbShort"))}</div>
+                      <div class="t">${vbT}</div>
+                      <div class="h">${esc(vbSub)}</div>
+                    </div>
+                  </div>
+                  <div class="tile-cta">
+                    <span>${esc(t("viewDetailCta"))}</span>
+                    <span>→</span>
+                  </div>
+                </div>
+              </div>`;
+          }).join("");
+
+      root.innerHTML = `
+        <div class="list-head">
+          <div class="sec-title">${esc(t("selectMap", { n: filtered.length }))}</div>
+          <input class="search-box" id="inpSearch" placeholder="${esc(t("searchPlaceholder"))}" value="${esc(searchQuery)}" />
+        </div>
+        <div class="maps-grid">${tilesHtml}</div>
+      `;
+
+      document.getElementById("inpSearch").addEventListener("input", (e) => {
+        searchQuery = e.target.value;
+        renderMapListPage(root);
+        const inp = document.getElementById("inpSearch");
+        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      });
+
+      root.querySelectorAll(".map-tile").forEach((el) => {
+        el.addEventListener("click", () => navigate("#/map/" + el.getAttribute("data-map")));
+      });
+
+      requestAnimationFrame(() => {
+        for (const job of thumbJobs) {
+          const cv = document.getElementById(job.cvId);
+          if (!cv) continue;
+          const redraw = () => {
+            const t = getTerrainEntry(job.mapKey, job.raw, redraw);
+            renderMapCanvas(cv, job.lines, t, { isThumb: true, layout: job.layout });
+          };
+          redraw();
+        }
+      });
+    }
+
+    // ---------- TRANG 2: CHI TIẾT MAP (KỈ LỤC THẬT + ẢO CHÍNH GIỮA, BXH #1 #2 #3 PHÍA DƯỚI) ----------
+    function renderMapDetailPage(root, mapKey) {
+      const m = cachedData[mapKey];
+      if (!m) {
+        root.innerHTML = `
+          <div class="map-nav">
+            <button class="btn ghost" id="btnBackList">${esc(t("backList"))}</button>
+          </div>
+          <div class="empty">${esc(t("mapNotFound"))}</div>`;
+        document.getElementById("btnBackList").addEventListener("click", () => navigate("#/"));
+        return;
+      }
+
+      const md = extractMapData(mapKey, m);
+      const wrT = md.wrRun ? fmtTime(md.wrRun.t) : "--:--.--";
+      const wrH = md.wrRun ? `🏆 ${esc(md.wrRun.h)}` : t("noTotalRecord");
+      const vbT = md.vBest > 0 ? fmtTime(md.vBest) : "--:--.--";
+      const vbSub = md.segList.length > 0 ? t("vbSubCount", { n: md.segList.length }) : t("noSegData");
+
+      const modeLabel = boardMode === "normal" ? t("modeNormal") : (boardMode === "vip" ? t("modeVip") : t("modeFull"));
+      const wrTimeVal = md.wrRun ? md.wrRun.t : 0;
+      const rowsHtml = md.runs.length === 0
+        ? `<tr><td colspan="7" style="text-align:center;color:var(--sub);padding:28px;">${esc(t("emptyBoard", { mode: modeLabel }))}</td></tr>`
+        : md.runs.map((r, i) => {
+            const rank = i + 1;
+            const rankCls = rank <= 3 ? `rank-${rank}` : "";
+            const deltaHtml = rank === 1
+              ? `<span class="delta-wr">WR #1</span>`
+              : `<span class="delta-plus">+${(r.t - wrTimeVal).toFixed(2)}s</span>`;
+            const attemptTag = r.playerAttempt > 1
+              ? ` <span style="font-size:11px;color:var(--sub);font-weight:600;background:rgba(255,255,255,0.06);padding:2px 6px;border-radius:6px;margin-left:5px;">Top ${r.playerAttempt}</span>`
+              : "";
+            const catBadge = r.isVip
+              ? `<span class="cat-badge vip">VIP</span>`
+              : `<span class="cat-badge normal">NORMAL</span>`;
+            const spdInfo = (r.avgSpd > 0 || r.maxSpd > 0)
+              ? `<span style="color:var(--sub);font-size:12px;margin-left:6px;">Avg ${r.avgSpd} • Max ${r.maxSpd}</span>`
+              : "";
+            return `
+              <tr class="run-row" data-run-idx="${i}">
+                <td><span class="rank-pill ${rankCls}">#${rank}</span></td>
+                <td style="font-weight:700;color:#fff;">${esc(r.h)}${attemptTag}</td>
+                <td class="mono" style="color:${rank === 1 ? "var(--gold)" : "var(--cyan)"};font-size:15px;">${fmtTime(r.t)}</td>
+                <td>${catBadge}${spdInfo}</td>
+                <td>${deltaHtml}</td>
+                <td style="color:var(--sub);font-size:12.5px;">${r.d ? esc(r.d) : "--"}</td>
+                <td style="text-align:right;">
+                  <button class="btn ghost sm btn-view-run" data-run-idx="${i}">${esc(t("viewBtn"))}</button>
+                </td>
+              </tr>`;
+          }).join("");
+
+      root.innerHTML = `
+        <div class="map-nav">
+          <button class="btn ghost" id="btnBackList">${esc(t("backList"))}</button>
+          <span style="font-size:12.5px;color:var(--sub);">MAP #${esc(md.idNum)} • ${esc(t("recordsCountSub", { n: md.runs.length }))}</span>
+        </div>
+
+        <div class="map-hero-center">
+          <div class="map-hero-title">
+            <span class="tile-id" style="position:static;">MAP #${esc(md.idNum)}</span>
+            <h2>${esc(md.name)}</h2>
+          </div>
+
+          <div class="center-records">
+            <div class="hero-rec-card wr">
+              <div class="tag">${esc(t("wrCardTitle"))}</div>
+              <div class="big-time">${wrT}</div>
+              <div class="sub-holder">${wrH}</div>
+              ${md.wrRun ? `<button class="btn gold sm" id="btnOpenWr">${esc(t("openWrBtn"))}</button>` : ""}
+            </div>
+
+            <div class="hero-rec-card vb">
+              <div class="tag">${esc(t("vbCardTitle"))}</div>
+              <div class="big-time">${vbT}</div>
+              <div class="sub-holder">${esc(vbSub)}</div>
+              ${md.segList.length > 0 ? `<button class="btn green sm" id="btnOpenVb">${esc(t("openVbBtn"))}</button>` : ""}
+            </div>
+          </div>
+        </div>
+
+        <div class="board-card">
+          <div class="board-head">
+            <div class="sec-title">${esc(t("boardTitle", { mode: modeLabel, n: md.runs.length }))}</div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div class="mode-switch" id="detailModeSwitch">
+                <button class="mode-btn ${boardMode === "normal" ? "active-normal" : ""}" data-board-mode="normal">Normal</button>
+                <button class="mode-btn ${boardMode === "vip" ? "active-vip" : ""}" data-board-mode="vip">VIP</button>
+                <button class="mode-btn ${boardMode === "full" ? "active-full" : ""}" data-board-mode="full">Full</button>
+              </div>
+              <button class="btn ${maxRunsPerPlayer === 5 ? "" : "ghost"} sm" id="btnModeTop5">${esc(t("top5"))}</button>
+              <button class="btn ${maxRunsPerPlayer === 1 ? "" : "ghost"} sm" id="btnModeTop1">${esc(t("top1"))}</button>
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:72px;">${esc(t("colRank"))}</th>
+                  <th>${esc(t("colPlayer"))}</th>
+                  <th>${esc(t("colTime"))}</th>
+                  <th>${esc(t("colCatSpd"))}</th>
+                  <th>${esc(t("colDelta"))}</th>
+                  <th>${esc(t("colDate"))}</th>
+                  <th style="text-align:right;">${esc(t("colRoute"))}</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("btnBackList").addEventListener("click", () => navigate("#/"));
+
+      const btnWr = document.getElementById("btnOpenWr");
+      if (btnWr) btnWr.addEventListener("click", () => openRunDetailModal(md, { type: "run", rank: 1, run: md.wrRun }));
+
+      const btnVb = document.getElementById("btnOpenVb");
+      if (btnVb) btnVb.addEventListener("click", () => openRunDetailModal(md, { type: "vbest" }));
+
+      const btnT5 = document.getElementById("btnModeTop5");
+      if (btnT5) btnT5.addEventListener("click", () => { maxRunsPerPlayer = 5; renderApp(); });
+      const btnT1 = document.getElementById("btnModeTop1");
+      if (btnT1) btnT1.addEventListener("click", () => { maxRunsPerPlayer = 1; renderApp(); });
+      root.querySelectorAll("#detailModeSwitch [data-board-mode]").forEach((btn) => {
+        btn.addEventListener("click", () => setBoardMode(btn.getAttribute("data-board-mode")));
+      });
+
+      root.querySelectorAll("tr.run-row").forEach((tr) => {
+        tr.addEventListener("click", () => {
+          const idx = parseInt(tr.getAttribute("data-run-idx"), 10);
+          if (md.runs[idx]) openRunDetailModal(md, { type: "run", rank: idx + 1, run: md.runs[idx] });
+        });
+      });
+    }
+
+    // ---------- KHUNG 3: XEM CHI TIẾT KỈ LỤC & LỘ TRÌNH TRÊN MAP THẬT ----------
+    function openRunDetailModal(md, info) {
+      stopReplay();
+      const modal = document.getElementById("detailModal");
+      const titleWrap = document.getElementById("modalTitleWrap");
+      const leftEl = document.getElementById("modalLeft");
+      const hintEl = document.getElementById("terrainHintBox");
+
+      let lines = [];
+      let titleHtml = "";
+      let totalTimeStr = "";
+      let holderStr = "";
+      let subMetricLabel = "";
+      let subMetricVal = "";
+      let segRows = [];
+
+      if (info.type === "vbest") {
+        const segLines = md.segList.map((s) => parsePath(s.p)).filter((l) => l.length >= 2);
+        const wrPts = (md.wrRun && md.wrRun.p) ? parsePath(md.wrRun.p) : [];
+        let segMatchesWr = (segLines.length > 0 && segLines.length === md.segList.length);
+        if (segMatchesWr && wrPts.length >= 2) {
+          const s0 = segLines[0][0], w0 = wrPts[0];
+          const sLast = segLines[segLines.length - 1][segLines[segLines.length - 1].length - 1];
+          const wLast = wrPts[wrPts.length - 1];
+          const dStart = Math.hypot(s0.ux - w0.ux, s0.uz - w0.uz);
+          const dEnd = Math.hypot(sLast.ux - wLast.ux, sLast.uz - wLast.uz);
+          if (dStart > 800 || dEnd > 800) segMatchesWr = false;
+        }
+        lines = segMatchesWr ? segLines : (wrPts.length >= 2 ? [wrPts] : segLines);
+        titleHtml = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span class="seg-badge start">${esc(t("vbBadge"))}</span>
+          <strong style="font-size:18px;">${esc(md.name)}</strong>
+          <span style="color:var(--sub);font-size:13px;">${esc(t("vbModalSub", { n: md.segList.length }))}</span>
+        </div>`;
+        totalTimeStr = fmtTime(md.vBest);
+        holderStr = t("vbHolder");
+        subMetricLabel = t("vsWr1");
+        subMetricVal = md.wrRun ? `-${Math.max(0, md.wrRun.t - md.vBest).toFixed(2)}s` : "--";
+        segRows = md.segList.map((s) => ({ idx: s.idx, t: s.t, h: s.h }));
+      } else {
+        const r = info.run;
+        const fullPts = parsePath(r.p);
+        if (fullPts.length >= 2) lines = [fullPts];
+        else if (info.rank === 1) lines = md.segList.map((s) => parsePath(s.p)).filter((l) => l.length >= 2);
+
+        const rankCls = info.rank <= 3 ? `rank-${info.rank}` : "";
+        const catBadge = r.isVip
+          ? `<span class="cat-badge vip">VIP</span>`
+          : `<span class="cat-badge normal">NORMAL</span>`;
+        titleHtml = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span class="rank-pill ${rankCls}">#${info.rank}</span>
+          ${catBadge}
+          <strong style="font-size:18px;">${esc(r.h)}</strong>
+          <span style="color:var(--sub);font-size:13px;">• ${esc(md.name)}</span>
+        </div>`;
+        totalTimeStr = fmtTime(r.t);
+        holderStr = r.h;
+        subMetricLabel = t("deltaVs1");
+        subMetricVal = info.rank === 1 ? "WR #1" : `+${(r.t - md.wrRun.t).toFixed(2)}s`;
+
+        if (r.segsMap && r.segsMap.size > 0) {
+          segRows = Array.from(r.segsMap.entries())
+            .sort((a, b) => a[0] - b[0])
+            .map(([idx, t]) => ({ idx, t, h: r.h }));
+        } else if (info.rank === 1 && md.segList.length > 0) {
+          segRows = md.segList.map((s) => ({ idx: s.idx, t: s.t, h: s.h }));
+        }
+      }
+
+      // Tính tốc độ trung bình & tối đa từ lộ trình
+      let spdSum = 0, spdCnt = 0, spdMax = 0;
+      for (const l of lines) {
+        for (const p of l) {
+          if (p.spd > 10) { spdSum += p.spd; spdCnt++; if (p.spd > spdMax) spdMax = p.spd; }
+        }
+      }
+      const avgSpd = spdCnt > 0 ? Math.round(spdSum / spdCnt) : (info.type !== "vbest" && info.run ? info.run.avgSpd : 0);
+      const maxSpd = spdMax > 0 ? Math.round(spdMax) : (info.type !== "vbest" && info.run ? info.run.maxSpd : 0);
+
+      const maxSegT = segRows.reduce((m, x) => Math.max(m, x.t), 0.01);
+      const lastIdx = segRows.length > 0 ? segRows[segRows.length - 1].idx : -1;
+      const segTableHtml = segRows.length === 0
+        ? `<tr><td colspan="4" style="color:var(--sub);text-align:center;padding:18px;">${esc(t("noRunSegs"))}</td></tr>`
+        : segRows.map((s) => {
+            let lbl = "", cls = "";
+            if (s.idx === 0) { lbl = "Start → CP 1"; cls = "start"; }
+            else if (s.idx === lastIdx) { lbl = `CP ${s.idx} → Finish`; cls = "finish"; }
+            else { lbl = `CP ${s.idx} → CP ${s.idx + 1}`; }
+            const pct = Math.min(100, Math.round((s.t / maxSegT) * 100));
+            return `
+              <tr>
+                <td><span class="seg-badge ${cls}">${lbl}</span></td>
+                <td class="mono" style="color:var(--cyan);">${fmtSec(s.t)}</td>
+                <td style="font-size:12.5px;">${s.h ? esc(s.h) : "--"}</td>
+                <td><div class="bar-wrap"><div class="bar-fill" style="width:${pct}%"></div></div></td>
+              </tr>`;
+          }).join("");
+
+      titleWrap.innerHTML = titleHtml;
+      leftEl.innerHTML = `
+        <div class="detail-metrics">
+          <div class="dm-box">
+            <div class="l">${esc(t("finishTime"))}</div>
+            <div class="v" style="color:${info.type === "vbest" ? "var(--green)" : "var(--gold)"};">${totalTimeStr}</div>
+          </div>
+          <div class="dm-box">
+            <div class="l">${esc(subMetricLabel)}</div>
+            <div class="v" style="color:var(--cyan);">${esc(subMetricVal)}</div>
+          </div>
+          <div class="dm-box">
+            <div class="l">${esc(t("avgSpd"))}</div>
+            <div class="v" style="color:#b8e7ff;">${avgSpd > 0 ? avgSpd + " u/s" : "--"}</div>
+          </div>
+          <div class="dm-box">
+            <div class="l">${esc(t("maxSpd"))}</div>
+            <div class="v" style="color:#ffd44d;">${maxSpd > 0 ? maxSpd + " u/s" : "--"}</div>
+          </div>
+        </div>
+
+        <div class="sec-title" style="margin:6px 0 10px;">${esc(t("segTimesTitle"))}</div>
+        <div style="background:rgba(7,12,24,0.7);border:1px solid var(--border);border-radius:12px;overflow:hidden;">
+          <table>
+            <thead>
+              <tr>
+                <th>${esc(t("segCol"))}</th>
+                <th>${esc(t("colTime"))}</th>
+                <th>${esc(t("segHolderCol"))}</th>
+                <th>${esc(t("segRatioCol"))}</th>
+              </tr>
+            </thead>
+            <tbody>${segTableHtml}</tbody>
+          </table>
+        </div>
+      `;
+
+      const terrain = getTerrainEntry(md.mapKey, md.raw, () => drawDetailViewer());
+      if (!terrain) {
+        hintEl.innerHTML = `<div class="terrain-hint">${t("terrainMissing")}</div>`;
+      } else {
+        hintEl.innerHTML = "";
+      }
+
+      viewerState.open = true;
+      viewerState.mapKey = md.mapKey;
+      viewerState.layout = md.layout;
+      viewerState.lines = lines;
+      viewerState.terrain = terrain;
+      viewerState.zoom = 1;
+      viewerState.panX = 0;
+      viewerState.panY = 0;
+      viewerState.showTerrain = true;
+      document.getElementById("btnToggleTerrain").textContent = t("terrainOn");
+
+      modal.classList.add("open");
+      requestAnimationFrame(() => drawDetailViewer());
+    }
+
+    function getFlatReplayPts() {
+      const flat = [];
+      for (const l of viewerState.lines) for (const p of l) flat.push(p);
+      return flat;
+    }
+
+    function drawDetailViewer() {
+      if (!viewerState.open) return;
+      const cv = document.getElementById("detailCanvas");
+      if (!cv) return;
+      let replayPt = null;
+      if (viewerState.replaying) {
+        const flat = getFlatReplayPts();
+        if (flat.length > 0) replayPt = flat[Math.min(flat.length - 1, Math.floor(viewerState.replayIdx))];
+      }
+      renderMapCanvas(cv, viewerState.lines, viewerState.terrain, {
+        zoom: viewerState.zoom,
+        panX: viewerState.panX,
+        panY: viewerState.panY,
+        showTerrain: viewerState.showTerrain,
+        layout: viewerState.layout,
+        replayPt
+      });
+    }
+
+    function stopReplay() {
+      viewerState.replaying = false;
+      if (viewerState.rafId) cancelAnimationFrame(viewerState.rafId);
+      viewerState.rafId = 0;
+      const b = document.getElementById("btnReplay");
+      if (b) b.textContent = t("replay");
+    }
+
+    function toggleReplay() {
+      if (viewerState.replaying) {
+        stopReplay();
+        drawDetailViewer();
+        return;
+      }
+      const flat = getFlatReplayPts();
+      if (flat.length < 2) return;
+      viewerState.replaying = true;
+      viewerState.replayIdx = 0;
+      document.getElementById("btnReplay").textContent = t("stop");
+      const speedPtsPerFrame = Math.max(0.45, flat.length / 260);
+      const step = () => {
+        if (!viewerState.replaying) return;
+        viewerState.replayIdx += speedPtsPerFrame;
+        if (viewerState.replayIdx >= flat.length) viewerState.replayIdx = 0;
+        drawDetailViewer();
+        viewerState.rafId = requestAnimationFrame(step);
+      };
+      viewerState.rafId = requestAnimationFrame(step);
+    }
+
+    function closeDetailModal() {
+      stopReplay();
+      viewerState.open = false;
+      document.getElementById("detailModal").classList.remove("open");
+    }
+
+    // Viewer controls
+    document.getElementById("btnCloseModal").addEventListener("click", closeDetailModal);
+    document.getElementById("detailModal").addEventListener("click", (e) => {
+      if (e.target.id === "detailModal") closeDetailModal();
+    });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && viewerState.open) closeDetailModal(); });
+    document.getElementById("btnReplay").addEventListener("click", toggleReplay);
+    document.getElementById("btnToggleTerrain").addEventListener("click", () => {
+      viewerState.showTerrain = !viewerState.showTerrain;
+      document.getElementById("btnToggleTerrain").textContent = viewerState.showTerrain ? t("terrainOn") : t("terrainOff");
+      drawDetailViewer();
+    });
+    document.getElementById("btnZoomIn").addEventListener("click", () => { viewerState.zoom = Math.min(6, viewerState.zoom * 1.25); drawDetailViewer(); });
+    document.getElementById("btnZoomOut").addEventListener("click", () => { viewerState.zoom = Math.max(0.6, viewerState.zoom / 1.25); drawDetailViewer(); });
+    document.getElementById("btnZoomReset").addEventListener("click", () => { viewerState.zoom = 1; viewerState.panX = 0; viewerState.panY = 0; drawDetailViewer(); });
+
+    const vw = document.getElementById("viewerWrap");
+    vw.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.15 : (1 / 1.15);
+      viewerState.zoom = Math.max(0.6, Math.min(6, viewerState.zoom * factor));
+      drawDetailViewer();
+    }, { passive: false });
+    vw.addEventListener("mousedown", (e) => {
+      viewerState.dragging = true;
+      viewerState.dragStartX = e.clientX - viewerState.panX;
+      viewerState.dragStartY = e.clientY - viewerState.panY;
+    });
+    window.addEventListener("mousemove", (e) => {
+      if (!viewerState.dragging) return;
+      viewerState.panX = e.clientX - viewerState.dragStartX;
+      viewerState.panY = e.clientY - viewerState.dragStartY;
+      drawDetailViewer();
+    });
+    window.addEventListener("mouseup", () => { viewerState.dragging = false; });
+
+    // ==================== FETCH & INIT ====================
+    async function fetchRecords() {
+      const st = document.getElementById("statusText");
+      const lu = document.getElementById("lastUpdate");
+      try {
+        st.innerHTML = `<span class="dot"></span>${esc(t("syncing"))}`;
+        const [res, mapsRes] = await Promise.all([
+          fetch(FIREBASE_URL + "?t=" + Date.now(), { cache: "no-store" }),
+          fetch(FIREBASE_MAPS_URL + "?t=" + Date.now(), { cache: "no-store" }).catch(() => null)
+        ]);
+        if (!res.ok) throw new Error(`HTTP ${res.status} — Kiểm tra Firebase Rules (.read: true)`);
+        cachedData = await res.json();
+        if (mapsRes && mapsRes.ok) {
+          try { cachedMaps = await mapsRes.json(); } catch (_) {}
+        }
+        const now = new Date();
+        const loc = currentLang === "zh" ? "zh-CN" : (currentLang === "en" ? "en-US" : "vi-VN");
+        st.innerHTML = `<span class="dot"></span>${esc(t("connected"))}`;
+        lu.textContent = t("updatedAt", { time: now.toLocaleTimeString(loc) });
+        renderApp();
+      } catch (err) {
+        st.innerHTML = `<span class="dot err"></span>${esc(t("loadErr", { err: err.message }))}`;
+      }
+    }
+
+    document.getElementById("brandHome").addEventListener("click", () => navigate("#/"));
+    document.getElementById("btnRefresh").addEventListener("click", fetchRecords);
+    document.querySelectorAll("#topModeSwitch [data-board-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => setBoardMode(btn.getAttribute("data-board-mode")));
+    });
+    document.querySelectorAll("#langSwitch [data-lang]").forEach((btn) => {
+      btn.addEventListener("click", () => setLang(btn.getAttribute("data-lang")));
+    });
+    window.addEventListener("hashchange", () => { closeDetailModal(); renderApp(); });
+    window.addEventListener("resize", () => { if (viewerState.open) drawDetailViewer(); });
+
+    applyStaticTranslations();
+    fetchRecords();
+    setInterval(fetchRecords, 30000);
+  </script>
+</body>
+</html>
