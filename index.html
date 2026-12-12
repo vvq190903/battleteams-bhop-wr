@@ -274,6 +274,12 @@
       background: rgba(255, 212, 77, 0.16); color: var(--gold);
       border: 1px solid rgba(255, 212, 77, 0.42);
     }
+    .parkour-badge {
+      display: inline-block; padding: 2px 8px; border-radius: 6px;
+      font-size: 11px; font-weight: 800; letter-spacing: 0.4px;
+      background: rgba(167, 139, 250, 0.20); color: #c4b5fd;
+      border: 1px solid rgba(167, 139, 250, 0.48);
+    }
     .lang-switch {
       display: inline-flex; align-items: center; gap: 3px;
       padding: 4px; border-radius: 12px;
@@ -477,6 +483,7 @@
     let searchQuery = "";
     const NORMAL_AVG_LIMIT = 880;
     const NORMAL_MAX_LIMIT = 1500;
+    const PARKOUR_MAP_IDS = new Set(["5003", "5004"]);
     let boardMode = "normal"; // "normal" (mặc định) | "vip" | "full"
     let maxRunsPerPlayer = 5; // Mặc định hiển thị tối đa 5 kết quả tốt nhất cho mỗi người
     let currentLang = (() => {
@@ -867,7 +874,7 @@
       return entry;
     }
 
-    function computePathSpeedStats(pathStr, durationSec) {
+    function computePathSpeedStats(pathStr, durationSec, isParkour) {
       const pts = parsePath(pathStr);
       let sum = 0, cnt = 0, max = 0, pathDist = 0;
       for (let i = 0; i < pts.length; i++) {
@@ -876,7 +883,7 @@
         if (i > 0) pathDist += Math.hypot(p.ux - pts[i - 1].ux, p.uz - pts[i - 1].uz);
       }
       const repAvg = cnt > 0 ? Math.round(sum / cnt) : 0;
-      const realAvg = (typeof durationSec === "number" && durationSec > 0.35 && pathDist > 100)
+      const realAvg = (!isParkour && typeof durationSec === "number" && durationSec > 0.35 && pathDist > 100)
         ? Math.round(pathDist / durationSec)
         : 0;
       const avgSpd = Math.max(repAvg, realAvg);
@@ -884,9 +891,9 @@
       return { avgSpd, maxSpd, repAvg, repMax: Math.round(max) };
     }
 
-    function classifyRun(rv, pathStr) {
+    function classifyRun(rv, pathStr, isParkour) {
       const dur = (rv && typeof rv.t === "number") ? rv.t : 0;
-      const st = computePathSpeedStats(pathStr, dur);
+      const st = computePathSpeedStats(pathStr, dur, !!isParkour);
       const repAvg = Math.max(st.repAvg, (rv && typeof rv.avg === "number" ? Math.round(rv.avg) : 0));
       const repMax = Math.max(st.repMax, (rv && typeof rv.max === "number" ? Math.round(rv.max) : 0));
       const avgSpd = Math.max(st.avgSpd, repAvg);
@@ -956,6 +963,8 @@
     function extractMapData(mapKey, m) {
       const useLimit = false;
       const limitSec = 0;
+      const idNum = mapKey.slice(1);
+      const isParkour = PARKOUR_MAP_IDS.has(idNum);
       const layout = getOfficialMapLayout(mapKey);
 
       // 1) Thu thập các chặng từ m.segs trên Cloud (chỉ lọc theo lh nếu đã có ít nhất 1 chặng gắn lh mới)
@@ -973,7 +982,7 @@
         })
         .map(([sk, sv]) => {
           const pStr = typeof sv.p === "string" ? sv.p : "";
-          const sCls = classifyRun(null, pStr);
+          const sCls = classifyRun({ t: sv.t }, pStr, isParkour);
           return {
             idx: parseInt(sk.slice(1), 10),
             t: sv.t,
@@ -1011,7 +1020,7 @@
           }
           const isLegacyWr = typeof m.total === "number" && Math.abs(rv.t - m.total) < 0.02;
           const clsPath = pStr || (isLegacyWr ? cloudSegJoinedPath : "");
-          const cls = classifyRun(rv, clsPath);
+          const cls = classifyRun(rv, clsPath, isParkour);
           const sig = h.toLowerCase() + "_" + rv.t.toFixed(2);
           if (seenKey.has(sig)) continue;
           allRuns.push({
@@ -1034,7 +1043,7 @@
         const rawTh = (typeof m.total_holder === "string" && m.total_holder.trim()) ? m.total_holder.trim() : "Player";
         const th = stripRegionPrefix(rawTh) || rawTh;
         const legacyPath = typeof m.full_path === "string" ? m.full_path : "";
-        const cls = classifyRun({ t: m.total }, legacyPath || cloudSegJoinedPath);
+        const cls = classifyRun({ t: m.total }, legacyPath || cloudSegJoinedPath, isParkour);
         const sig = th.toLowerCase() + "_" + m.total.toFixed(2);
         const existingIdx = seenKey.has(sig) ? seenKey.get(sig) : -1;
         if (existingIdx < 0 || (cls.avgSpd > 0 && allRuns[existingIdx].avgSpd <= 0)) {
@@ -1066,6 +1075,9 @@
       // 3) Kỉ lục ảo (Virtual Best) tính riêng theo đúng chế độ Normal / VIP / Full
       const segBestMap = new Map();
       for (const cs of cloudSegs) {
+        
+if (hasMatchingRunLh && !hasMatchingLh) continue;
+
         const matchMode = (boardMode === "full") || (boardMode === "normal" && !cs.isVip) || (boardMode === "vip" && cs.isVip);
         if (!matchMode) continue;
         if (!segBestMap.has(cs.idx) || cs.t < segBestMap.get(cs.idx).t) {
@@ -1112,7 +1124,8 @@
       const wrRun = filteredRuns.length > 0 ? filteredRuns[0] : null;
       return {
         mapKey,
-        idNum: mapKey.slice(1),
+        idNum,
+        isParkour,
         name: getMapName(mapKey, m),
         raw: m,
         segList,
@@ -1378,6 +1391,7 @@
             const vbT = md.vBest > 0 ? fmtTime(md.vBest) : "--:--.--";
             const vbSub = md.segList.length > 0 ? t("cpCount", { n: md.segList.length }) : t("noSeg");
 
+            const pkBadge = md.isParkour ? `<span class="parkour-badge" style="margin-left:6px;vertical-align:middle;">PARKOUR</span>` : "";
             return `
               <div class="map-tile" data-map="${md.idNum}">
                 <div class="tile-preview">
@@ -1386,7 +1400,7 @@
                   <span class="tile-runs-badge">${esc(t("runsBadge", { n: md.runs.length }))}</span>
                 </div>
                 <div class="tile-info">
-                  <div class="tile-name">${esc(md.name)}</div>
+                  <div class="tile-name">${esc(md.name)}${pkBadge}</div>
                   <div class="tile-recs">
                     <div class="mini-rec wr">
                       <div class="l">${esc(t("wrShort"))}</div>
@@ -1500,6 +1514,7 @@
         <div class="map-hero-center">
           <div class="map-hero-title">
             <span class="tile-id" style="position:static;">MAP #${esc(md.idNum)}</span>
+            ${md.isParkour ? `<span class="parkour-badge">PARKOUR</span>` : ""}
             <h2>${esc(md.name)}</h2>
           </div>
 
@@ -1655,7 +1670,7 @@
         }
       }
       const modalDur = info.type === "vbest" ? md.vBest : (info.run ? info.run.t : 0);
-      const modalRealAvg = (modalDur > 0.35 && pathDist > 100) ? Math.round(pathDist / modalDur) : 0;
+      const modalRealAvg = (!md.isParkour && modalDur > 0.35 && pathDist > 100) ? Math.round(pathDist / modalDur) : 0;
       const repAvg = spdCnt > 0 ? Math.round(spdSum / spdCnt) : (info.type !== "vbest" && info.run ? info.run.avgSpd : 0);
       const avgSpd = Math.max(repAvg, modalRealAvg);
       const maxSpd = Math.max(spdMax > 0 ? Math.round(spdMax) : (info.type !== "vbest" && info.run ? info.run.maxSpd : 0), modalRealAvg);
