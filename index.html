@@ -1029,8 +1029,8 @@
         }
       }
 
-      // Bảo đảm kỉ lục tổng WR (m.total) luôn nằm trên BXH kể cả khi dữ liệu cũ chưa có node runs
-      if (typeof m.total === "number" && m.total > 0 && (!useLimit || m.total < limitSec)) {
+      // Bảo đảm kỉ lục tổng WR (m.total) luôn nằm trên BXH kể cả khi dữ liệu cũ chưa có node runs (chỉ dùng khi chưa có run gắn lh mới)
+      if (!hasMatchingRunLh && typeof m.total === "number" && m.total > 0 && (!useLimit || m.total < limitSec)) {
         const rawTh = (typeof m.total_holder === "string" && m.total_holder.trim()) ? m.total_holder.trim() : "Player";
         const th = stripRegionPrefix(rawTh) || rawTh;
         const legacyPath = typeof m.full_path === "string" ? m.full_path : "";
