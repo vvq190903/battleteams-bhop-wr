@@ -858,22 +858,28 @@
       return entry;
     }
 
-    function computePathSpeedStats(pathStr) {
+    function computePathSpeedStats(pathStr, durationSec) {
       const pts = parsePath(pathStr);
-      let sum = 0, cnt = 0, max = 0;
-      for (const p of pts) {
+      let sum = 0, cnt = 0, max = 0, pathDist = 0;
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i];
         if (p.spd > 10) { sum += p.spd; cnt++; if (p.spd > max) max = p.spd; }
+        if (i > 0) pathDist += Math.hypot(p.ux - pts[i - 1].ux, p.uz - pts[i - 1].uz);
       }
-      return {
-        avgSpd: cnt > 0 ? Math.round(sum / cnt) : 0,
-        maxSpd: Math.round(max)
-      };
+      const repAvg = cnt > 0 ? Math.round(sum / cnt) : 0;
+      const realAvg = (typeof durationSec === "number" && durationSec > 0.35 && pathDist > 100)
+        ? Math.round(pathDist / durationSec)
+        : 0;
+      const avgSpd = Math.max(repAvg, realAvg);
+      const maxSpd = Math.max(Math.round(max), realAvg);
+      return { avgSpd, maxSpd };
     }
 
     function classifyRun(rv, pathStr) {
-      const st = computePathSpeedStats(pathStr);
-      const avgSpd = st.avgSpd > 0 ? st.avgSpd : (rv && typeof rv.avg === "number" ? Math.round(rv.avg) : 0);
-      const maxSpd = st.maxSpd > 0 ? st.maxSpd : (rv && typeof rv.max === "number" ? Math.round(rv.max) : 0);
+      const dur = (rv && typeof rv.t === "number") ? rv.t : 0;
+      const st = computePathSpeedStats(pathStr, dur);
+      const avgSpd = Math.max(st.avgSpd, (rv && typeof rv.avg === "number" ? Math.round(rv.avg) : 0));
+      const maxSpd = Math.max(st.maxSpd, (rv && typeof rv.max === "number" ? Math.round(rv.max) : 0));
       const hasNoSpeedData = (avgSpd <= 0 || maxSpd <= 0) && !(rv && (rv.vip === 0 || rv.vip === false));
       const isVip = !!(
         (rv && (rv.vip === 1 || rv.vip === true)) ||
@@ -1004,7 +1010,7 @@
         const rawTh = (typeof m.total_holder === "string" && m.total_holder.trim()) ? m.total_holder.trim() : "Player";
         const th = stripRegionPrefix(rawTh) || rawTh;
         const legacyPath = typeof m.full_path === "string" ? m.full_path : "";
-        const cls = classifyRun(null, legacyPath || cloudSegJoinedPath);
+        const cls = classifyRun({ t: m.total }, legacyPath || cloudSegJoinedPath);
         const sig = th.toLowerCase() + "_" + m.total.toFixed(2);
         const existingIdx = seenKey.has(sig) ? seenKey.get(sig) : -1;
         if (existingIdx < 0 || (cls.avgSpd > 0 && allRuns[existingIdx].avgSpd <= 0)) {
@@ -1615,15 +1621,20 @@
         }
       }
 
-      // Tính tốc độ trung bình & tối đa từ lộ trình
-      let spdSum = 0, spdCnt = 0, spdMax = 0;
+      // Tính tốc độ trung bình & tối đa từ lộ trình (kết hợp vận tốc thực tế quãng đường / thời gian)
+      let spdSum = 0, spdCnt = 0, spdMax = 0, pathDist = 0;
       for (const l of lines) {
-        for (const p of l) {
+        for (let i = 0; i < l.length; i++) {
+          const p = l[i];
           if (p.spd > 10) { spdSum += p.spd; spdCnt++; if (p.spd > spdMax) spdMax = p.spd; }
+          if (i > 0) pathDist += Math.hypot(p.ux - l[i - 1].ux, p.uz - l[i - 1].uz);
         }
       }
-      const avgSpd = spdCnt > 0 ? Math.round(spdSum / spdCnt) : (info.type !== "vbest" && info.run ? info.run.avgSpd : 0);
-      const maxSpd = spdMax > 0 ? Math.round(spdMax) : (info.type !== "vbest" && info.run ? info.run.maxSpd : 0);
+      const modalDur = info.type === "vbest" ? md.vBest : (info.run ? info.run.t : 0);
+      const modalRealAvg = (modalDur > 0.35 && pathDist > 100) ? Math.round(pathDist / modalDur) : 0;
+      const repAvg = spdCnt > 0 ? Math.round(spdSum / spdCnt) : (info.type !== "vbest" && info.run ? info.run.avgSpd : 0);
+      const avgSpd = Math.max(repAvg, modalRealAvg);
+      const maxSpd = Math.max(spdMax > 0 ? Math.round(spdMax) : (info.type !== "vbest" && info.run ? info.run.maxSpd : 0), modalRealAvg);
 
       const maxSegT = segRows.reduce((m, x) => Math.max(m, x.t), 0.01);
       const lastIdx = segRows.length > 0 ? segRows[segRows.length - 1].idx : -1;
