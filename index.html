@@ -972,6 +972,7 @@
       const segEntries = Object.entries(segsObj)
         .filter(([sk, sv]) => /^s\d+$/.test(sk) && sv && typeof sv === "object" && typeof sv.t === "number" && sv.t > 0);
       const hasMatchingLh = !!(layout.requireLh && layout.lh && segEntries.some(([, sv]) => sv.lh === layout.lh));
+      const segsLayoutMismatch = (layout.sc > 0 && segEntries.length > layout.sc && !hasMatchingLh);
 
       const cloudSegs = segEntries
         .filter(([sk, sv]) => {
@@ -1075,7 +1076,7 @@
       // 3) Kỉ lục ảo (Virtual Best) tính riêng theo đúng chế độ Normal / VIP / Full
       const segBestMap = new Map();
       for (const cs of cloudSegs) {
-        if (hasMatchingRunLh && !hasMatchingLh) continue;
+        if ((hasMatchingRunLh && !hasMatchingLh) || segsLayoutMismatch) continue;
         const matchMode = (boardMode === "full") || (boardMode === "normal" && !cs.isVip) || (boardMode === "vip" && cs.isVip);
         if (!matchMode) continue;
         if (!segBestMap.has(cs.idx) || cs.t < segBestMap.get(cs.idx).t) {
