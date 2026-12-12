@@ -872,15 +872,17 @@
         : 0;
       const avgSpd = Math.max(repAvg, realAvg);
       const maxSpd = Math.max(Math.round(max), realAvg);
-      return { avgSpd, maxSpd };
+      return { avgSpd, maxSpd, repAvg, repMax: Math.round(max) };
     }
 
     function classifyRun(rv, pathStr) {
       const dur = (rv && typeof rv.t === "number") ? rv.t : 0;
       const st = computePathSpeedStats(pathStr, dur);
-      const avgSpd = Math.max(st.avgSpd, (rv && typeof rv.avg === "number" ? Math.round(rv.avg) : 0));
-      const maxSpd = Math.max(st.maxSpd, (rv && typeof rv.max === "number" ? Math.round(rv.max) : 0));
-      const hasNoSpeedData = (avgSpd <= 0 || maxSpd <= 0) && !(rv && (rv.vip === 0 || rv.vip === false));
+      const repAvg = Math.max(st.repAvg, (rv && typeof rv.avg === "number" ? Math.round(rv.avg) : 0));
+      const repMax = Math.max(st.repMax, (rv && typeof rv.max === "number" ? Math.round(rv.max) : 0));
+      const avgSpd = Math.max(st.avgSpd, repAvg);
+      const maxSpd = Math.max(st.maxSpd, repMax);
+      const hasNoSpeedData = (repAvg <= 0 || repMax <= 0) && !(rv && (rv.vip === 0 || rv.vip === false));
       const isVip = !!(
         (rv && (rv.vip === 1 || rv.vip === true)) ||
         hasNoSpeedData ||
