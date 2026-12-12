@@ -453,9 +453,11 @@
     const FIREBASE_MAPS_URL = "https://k4-bhop-wr-default-rtdb.asia-southeast1.firebasedatabase.app/bhop_maps.json";
     const FALLBACK_MAP_NAMES = {
       "31": "Sa mạc tử thần / Sa mạc II",
+      "37": "Old Ruins",
       "49": "Italy",
       "5003": "Frozen Ruin 1",
-      "5004": "Frozen Ruin 2"
+      "5004": "Frozen Ruin 2",
+      "791": "Water Park"
     };
     const DISPLAY_MAP_OVERRIDES = {
       "31": "Sa mạc tử thần / Sa mạc II"
@@ -792,11 +794,18 @@
 
     function getMapName(mapKey, m) {
       const id = mapKey.slice(1);
-      if (MAP_NAME_I18N[id] && MAP_NAME_I18N[id][currentLang]) {
-        return MAP_NAME_I18N[id][currentLang];
+      const bm = (cachedMaps && typeof cachedMaps === "object") ? (cachedMaps[mapKey] || (mapKey === "m31" ? cachedMaps["m1"] : null)) : null;
+      const cloudName = (bm && typeof bm.name === "string" && bm.name.trim().length > 0) ? bm.name.trim() : "";
+      const recName = (m && typeof m.name === "string" && m.name.trim().length > 0) ? m.name.trim() : "";
+      const rawName = cloudName || recName;
+      const i18n = MAP_NAME_I18N[id];
+      const defaultKnown = (FALLBACK_MAP_NAMES[id] || "").toLowerCase();
+      if (cloudName && defaultKnown && cloudName.toLowerCase() !== defaultKnown && (!i18n || !Object.values(i18n).some((v) => v.toLowerCase() === cloudName.toLowerCase()))) {
+        return cloudName;
       }
+      if (i18n && i18n[currentLang]) return i18n[currentLang];
+      if (rawName) return rawName;
       if (DISPLAY_MAP_OVERRIDES[id]) return DISPLAY_MAP_OVERRIDES[id];
-      if (m && typeof m.name === "string" && m.name.trim().length > 0) return m.name.trim();
       if (FALLBACK_MAP_NAMES[id]) return FALLBACK_MAP_NAMES[id];
       if (currentLang === "zh") return `地图 #${id}`;
       return `Map #${id}`;
