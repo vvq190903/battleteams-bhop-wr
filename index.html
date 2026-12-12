@@ -980,13 +980,26 @@
       // 2) Runs leaderboard (#1, #2, #3...) — chuẩn hóa bỏ tiền tố [MB]/[MN] để không tách trùng người chơi
       const allRuns = [];
       const seenKey = new Map();
-      if (m.runs && typeof m.runs === "object") {
-        for (const [rk, rv] of Object.entries(m.runs)) {
+      const runEntries = (m.runs && typeof m.runs === "object") ? Object.entries(m.runs) : [];
+      const hasMatchingRunLh = !!(layout.requireLh && layout.lh && runEntries.some(([, rv]) => rv && rv.lh === layout.lh));
+      if (runEntries.length > 0) {
+        for (const [rk, rv] of runEntries) {
           if (!rv || typeof rv !== "object" || typeof rv.t !== "number" || rv.t <= 0) continue;
           if (useLimit && rv.t >= limitSec) continue;
+          if (hasMatchingRunLh && rv.lh !== layout.lh) continue;
+          const segsMap = parseRunSegsCsv(rv.segs);
+          if (layout.sc > 0 && segsMap.size > 0 && segsMap.size !== layout.sc) continue;
           const rawH = (typeof rv.h === "string" && rv.h.trim()) ? rv.h.trim() : ((typeof rv.n === "string" && rv.n.trim()) ? rv.n.trim() : "Player");
           const h = stripRegionPrefix(rawH) || rawH;
           let pStr = typeof rv.p === "string" ? rv.p : "";
+          if (layout.requireLh && !hasMatchingRunLh && layout.startPt && layout.finishPt && pStr) {
+            const pts = parsePath(pStr);
+            if (pts.length >= 2) {
+              const dStart = Math.hypot(pts[0].ux - layout.startPt.ux, pts[0].uz - layout.startPt.uz);
+              const dEnd = Math.hypot(pts[pts.length - 1].ux - layout.finishPt.ux, pts[pts.length - 1].uz - layout.finishPt.uz);
+              if (dStart > 1200 || dEnd > 1200) continue;
+            }
+          }
           const isLegacyWr = typeof m.total === "number" && Math.abs(rv.t - m.total) < 0.02;
           const clsPath = pStr || (isLegacyWr ? cloudSegJoinedPath : "");
           const cls = classifyRun(rv, clsPath);
@@ -997,7 +1010,7 @@
             t: rv.t,
             h,
             d: typeof rv.d === "string" ? rv.d : "",
-            segsMap: parseRunSegsCsv(rv.segs),
+            segsMap,
             p: pStr,
             avgSpd: cls.avgSpd,
             maxSpd: cls.maxSpd,
