@@ -975,8 +975,12 @@
       const isParkour = !!(m && m.is_parkour) || PARKOUR_MAP_IDS.has(idNum);
       const layout = getOfficialMapLayout(mapKey);
 
-      // 1) Thu thập các chặng từ m.segs trên Cloud (chỉ lọc theo lh nếu đã có ít nhất 1 chặng gắn lh mới)
-      const segsObj = (m.segs && typeof m.segs === "object") ? m.segs : {};
+      // 1) Thu thập các chặng từ Supabase tách biệt hoàn toàn Normal & VIP
+      const segsObj = (boardMode === "normal")
+        ? ((m.segsNormal && typeof m.segsNormal === "object") ? m.segsNormal : {})
+        : ((boardMode === "vip")
+          ? ((m.segsVip && typeof m.segsVip === "object") ? m.segsVip : {})
+          : ((m.segs && typeof m.segs === "object") ? m.segs : {}));
       const segEntries = Object.entries(segsObj)
         .filter(([sk, sv]) => /^s\d+$/.test(sk) && sv && typeof sv === "object" && typeof sv.t === "number" && sv.t > 0);
       const hasMatchingLh = !!(layout.requireLh && layout.lh && segEntries.some(([, sv]) => sv.lh === layout.lh));
@@ -991,13 +995,15 @@
         })
         .map(([sk, sv]) => {
           const pStr = typeof sv.p === "string" ? sv.p : "";
-          const sCls = classifyRun({ t: sv.t }, pStr, isParkour);
+          const explicitVip = (sv.cat === "vip");
+          const explicitNormal = (sv.cat === "normal");
+          const sCls = classifyRun({ t: sv.t, vip: explicitVip ? 1 : (explicitNormal ? 0 : undefined) }, pStr, isParkour);
           return {
             idx: parseInt(sk.slice(1), 10),
             t: sv.t,
             h: typeof sv.h === "string" ? (stripRegionPrefix(sv.h) || sv.h.trim()) : "",
             p: pStr,
-            isVip: sCls.isVip
+            isVip: explicitVip ? true : (explicitNormal ? false : sCls.isVip)
           };
         })
         .sort((a, b) => a.idx - b.idx);
@@ -1116,6 +1122,12 @@
       const segList = Array.from(segBestMap.values()).sort((a, b) => a.idx - b.idx);
       let vBest = 0;
       for (const s of segList) vBest += s.t;
+      if (runs.length === 0) {
+        // Khong co luot chay nao thuoc che do nay -> khong hien thi ki luc ao lech pha
+        vBest = 0;
+      } else if (vBest > runs[0].t) {
+        vBest = runs[0].t;
+      }
 
       // Giới hạn tối đa maxRunsPerPlayer (mặc định 5 kết quả) tốt nhất cho mỗi người chơi
       const perPlayerCount = new Map();
@@ -1903,7 +1915,9 @@
             is_parkour: !!om.is_parkour,
             terrain: om.terrain_img ? Object.assign({ img: om.terrain_img }, om.terrain_meta || {}) : null,
             runs: {},
-            segs: {}
+            segs: {},
+            segsNormal: {},
+            segsVip: {}
           };
         }
 
@@ -1927,13 +1941,21 @@
         for (const s of (segsQ.data || [])) {
           const mk = "m" + s.map_id;
           if (!nextData[mk]) continue;
-          if (s.category === "normal" || !nextData[mk].segs["s" + s.seg_idx]) {
-            nextData[mk].segs["s" + s.seg_idx] = {
-              t: Number(s.time_sec),
-              h: s.holder || "Player",
-              p: s.path_str || "",
-              lh: s.layout_hash || ""
-            };
+          const sk = "s" + s.seg_idx;
+          const obj = {
+            t: Number(s.time_sec),
+            h: s.holder || "Player",
+            p: s.path_str || "",
+            lh: s.layout_hash || "",
+            cat: s.category || "normal"
+          };
+          if (s.category === "vip") {
+            nextData[mk].segsVip[sk] = obj;
+          } else {
+            nextData[mk].segsNormal[sk] = obj;
+          }
+          if (!nextData[mk].segs[sk] || obj.t < nextData[mk].segs[sk].t) {
+            nextData[mk].segs[sk] = obj;
           }
         }
 
