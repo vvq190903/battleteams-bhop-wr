@@ -991,6 +991,14 @@
       const cloudSegs = segEntries
         .filter(([sk, sv]) => {
           const idx = parseInt(sk.slice(1), 10);
+          if (idx >= 1000) {
+            if (!isParkour) return false;
+            const code = idx - 1000;
+            const u = Math.floor(code / 100), v = code % 100;
+            if (u < 0 || v <= u + 1) return false;
+            if (layout.sc > 0 && v > layout.sc) return false;
+            return true;
+          }
           if (layout.sc > 0 && idx >= layout.sc) return false;
           if (hasMatchingLh && sv.lh !== layout.lh) return false;
           return true;
@@ -1121,17 +1129,67 @@
           }
         }
       }
-      const segList = Array.from(segBestMap.values()).sort((a, b) => a.idx - b.idx);
+      let segList = [];
       let vBest = 0;
-      const hasCompleteSegs = (layout.sc <= 0) || (segList.length >= layout.sc);
-      if (hasCompleteSegs) {
-        for (const s of segList) vBest += s.t;
-      }
-      if (runs.length === 0) {
-        // Khong co luot chay nao thuoc che do nay -> khong hien thi ki luc ao lech pha
-        vBest = 0;
-      } else if (!hasCompleteSegs || vBest <= 0 || vBest > runs[0].t) {
-        vBest = runs[0].t;
+      if (isParkour && layout.sc > 0) {
+        // DAG Shortest Path cho Parkour: tu dong ghep chang thuong (idx < 1000) & chang duong tat (1000 + u*100 + v)
+        const finishNode = layout.sc;
+        const adj = Array.from({ length: finishNode }, () => []);
+        for (const item of segBestMap.values()) {
+          let u, v;
+          if (item.idx >= 1000) {
+            const code = item.idx - 1000;
+            u = Math.floor(code / 100);
+            v = code % 100;
+          } else {
+            u = item.idx;
+            v = item.idx + 1;
+          }
+          if (u >= 0 && v > u && v <= finishNode) {
+            adj[u].push({ idx: item.idx, u, v, isShortcut: v > u + 1, t: item.t, h: item.h, p: item.p });
+          }
+        }
+        const dp = new Array(finishNode + 1).fill(Infinity);
+        const prevEdge = new Array(finishNode + 1).fill(null);
+        dp[0] = 0;
+        for (let u = 0; u < finishNode; u++) {
+          if (!Number.isFinite(dp[u])) continue;
+          for (const e of adj[u]) {
+            if (dp[u] + e.t < dp[e.v]) {
+              dp[e.v] = dp[u] + e.t;
+              prevEdge[e.v] = e;
+            }
+          }
+        }
+        if (Number.isFinite(dp[finishNode])) {
+          const chain = [];
+          let cur = finishNode;
+          while (cur > 0 && prevEdge[cur]) {
+            chain.push(prevEdge[cur]);
+            cur = prevEdge[cur].u;
+          }
+          chain.reverse();
+          segList = chain;
+          vBest = dp[finishNode];
+        } else {
+          // Chua du canh noi tu Start den Finish -> hien thi cac canh da ghi nhan
+          segList = Array.from(segBestMap.values()).sort((a, b) => a.idx - b.idx);
+          vBest = runs.length > 0 ? runs[0].t : 0;
+        }
+        if (runs.length === 0) vBest = 0;
+        else if (vBest <= 0 || vBest > runs[0].t) vBest = runs[0].t;
+      } else {
+        segList = Array.from(segBestMap.values()).filter((s) => s.idx < 1000).sort((a, b) => a.idx - b.idx);
+        const hasCompleteSegs = (layout.sc <= 0) || (segList.length >= layout.sc);
+        if (hasCompleteSegs) {
+          for (const s of segList) vBest += s.t;
+        }
+        if (runs.length === 0) {
+          // Khong co luot chay nao thuoc che do nay -> khong hien thi ki luc ao lech pha
+          vBest = 0;
+        } else if (!hasCompleteSegs || vBest <= 0 || vBest > runs[0].t) {
+          vBest = runs[0].t;
+        }
       }
 
       // Giới hạn tối đa maxRunsPerPlayer (mặc định 5 kết quả) tốt nhất cho mỗi người chơi
@@ -1702,12 +1760,20 @@
 
       const maxSegT = segRows.reduce((m, x) => Math.max(m, x.t), 0.01);
       const lastIdx = segRows.length > 0 ? segRows[segRows.length - 1].idx : -1;
+      const finishNodeNum = (md.layout && md.layout.sc > 0) ? md.layout.sc : (lastIdx + 1);
       const segTableHtml = segRows.length === 0
         ? `<tr><td colspan="4" style="color:var(--sub);text-align:center;padding:18px;">${esc(t("noRunSegs"))}</td></tr>`
         : segRows.map((s) => {
             let lbl = "", cls = "";
-            if (s.idx === 0) { lbl = "Start → CP 1"; cls = "start"; }
-            else if (s.idx === lastIdx) { lbl = `CP ${s.idx} → Finish`; cls = "finish"; }
+            if (s.idx >= 1000) {
+              const code = s.idx - 1000;
+              const u = Math.floor(code / 100), v = code % 100;
+              const uLbl = (u === 0) ? "Start" : `CP ${u}`;
+              const vLbl = (v >= finishNodeNum) ? "Finish" : `CP ${v}`;
+              lbl = `${uLbl} → ${vLbl} ⚡`;
+              cls = (u === 0) ? "start" : ((v >= finishNodeNum) ? "finish" : "");
+            } else if (s.idx === 0) { lbl = "Start → CP 1"; cls = "start"; }
+            else if (s.idx === finishNodeNum - 1 || s.idx === lastIdx) { lbl = `CP ${s.idx} → Finish`; cls = "finish"; }
             else { lbl = `CP ${s.idx} → CP ${s.idx + 1}`; }
             const pct = Math.min(100, Math.round((s.t / maxSegT) * 100));
             return `
