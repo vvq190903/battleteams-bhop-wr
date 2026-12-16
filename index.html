@@ -975,12 +975,14 @@
       const isParkour = !!(m && m.is_parkour) || PARKOUR_MAP_IDS.has(idNum);
       const layout = getOfficialMapLayout(mapKey);
 
-      // 1) Thu thập các chặng từ Supabase tách biệt hoàn toàn Normal & VIP
-      const segsObj = (boardMode === "normal")
+      // 1) Thu thập các chặng từ Supabase tách biệt hoàn toàn Normal & VIP (Parkour dùng chung 1 bảng chặng)
+      const segsObj = isParkour
         ? ((m.segsNormal && typeof m.segsNormal === "object") ? m.segsNormal : {})
-        : ((boardMode === "vip")
-          ? ((m.segsVip && typeof m.segsVip === "object") ? m.segsVip : {})
-          : ((m.segs && typeof m.segs === "object") ? m.segs : {}));
+        : ((boardMode === "normal")
+          ? ((m.segsNormal && typeof m.segsNormal === "object") ? m.segsNormal : {})
+          : ((boardMode === "vip")
+            ? ((m.segsVip && typeof m.segsVip === "object") ? m.segsVip : {})
+            : ((m.segs && typeof m.segs === "object") ? m.segs : {})));
       const segEntries = Object.entries(segsObj)
         .filter(([sk, sv]) => /^s\d+$/.test(sk) && sv && typeof sv === "object" && typeof sv.t === "number" && sv.t > 0);
       const hasMatchingLh = !!(layout.requireLh && layout.lh && segEntries.some(([, sv]) => sv.lh === layout.lh));
@@ -1021,7 +1023,7 @@
           if (useLimit && rv.t >= limitSec) continue;
           if (hasMatchingRunLh && rv.lh !== layout.lh) continue;
           const segsMap = parseRunSegsCsv(rv.segs);
-          if (layout.sc > 0 && segsMap.size > 0 && segsMap.size !== layout.sc) continue;
+          if (!isParkour && layout.sc > 0 && segsMap.size > 0 && segsMap.size !== layout.sc) continue;
           const rawH = (typeof rv.h === "string" && rv.h.trim()) ? rv.h.trim() : ((typeof rv.n === "string" && rv.n.trim()) ? rv.n.trim() : "Player");
           const h = stripRegionPrefix(rawH) || rawH;
           let pStr = typeof rv.p === "string" ? rv.p : "";
@@ -1092,7 +1094,7 @@
       const segBestMap = new Map();
       for (const cs of cloudSegs) {
         if ((hasMatchingRunLh && !hasMatchingLh) || segsLayoutMismatch) continue;
-        const matchMode = (boardMode === "full") || (boardMode === "normal" && !cs.isVip) || (boardMode === "vip" && cs.isVip);
+        const matchMode = isParkour || (boardMode === "full") || (boardMode === "normal" && !cs.isVip) || (boardMode === "vip" && cs.isVip);
         if (!matchMode) continue;
         if (!segBestMap.has(cs.idx) || cs.t < segBestMap.get(cs.idx).t) {
           segBestMap.set(cs.idx, { idx: cs.idx, t: cs.t, h: cs.h, p: cs.p });
@@ -1121,11 +1123,14 @@
       }
       const segList = Array.from(segBestMap.values()).sort((a, b) => a.idx - b.idx);
       let vBest = 0;
-      for (const s of segList) vBest += s.t;
+      const hasCompleteSegs = (layout.sc <= 0) || (segList.length >= layout.sc);
+      if (hasCompleteSegs) {
+        for (const s of segList) vBest += s.t;
+      }
       if (runs.length === 0) {
         // Khong co luot chay nao thuoc che do nay -> khong hien thi ki luc ao lech pha
         vBest = 0;
-      } else if (vBest > runs[0].t) {
+      } else if (!hasCompleteSegs || vBest <= 0 || vBest > runs[0].t) {
         vBest = runs[0].t;
       }
 
