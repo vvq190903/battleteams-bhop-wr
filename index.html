@@ -453,10 +453,14 @@
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
-    // ================= CẤU HÌNH =================
-    const FIREBASE_URL = "https://k4-bhop-wr-default-rtdb.asia-southeast1.firebasedatabase.app/bhop_records.json";
-    const FIREBASE_MAPS_URL = "https://k4-bhop-wr-default-rtdb.asia-southeast1.firebasedatabase.app/bhop_maps.json";
+    // ================= CẤU HÌNH SUPABASE (THAY BẰNG URL & ANON KEY CỦA BẠN) =================
+    const SUPABASE_URL = "https://fechvwdnwxvkpfrgtlkk.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZlY2h2d2Rud3h2a3Bmcmd0bGtrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0MjE2MzMsImV4cCI6MjExMjk5NzYzM30.zI3j20_JkrKtgz2Az8f2Ath8BhSTpazA0_mIbS1qQiE";
+    const sbClient = (window.supabase && SUPABASE_URL.startsWith("http") && SUPABASE_ANON_KEY.length > 20)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
     const FALLBACK_MAP_NAMES = {
       "31": "Sa mạc tử thần / Sa mạc II",
       "37": "Old Ruins",
@@ -498,13 +502,13 @@
         pageTitle: "BT Bhop World Records — Bảng Xếp Hạng Kỉ Lục",
         subtitle: "Bảng xếp hạng kỉ lục & Bản đồ lộ trình thực tế",
         refresh: "↻ Làm mới",
-        connecting: "Đang kết nối Firebase...",
+        connecting: "Đang kết nối Supabase Realtime...",
         syncing: "Đang đồng bộ dữ liệu mới nhất...",
-        connected: "Đã kết nối trực tuyến • Chế độ chỉ xem",
-        autoUpdate: "Tự động cập nhật mỗi 30 giây",
-        updatedAt: "Cập nhật lúc {time} (tự làm mới mỗi 30s)",
+        connected: "Đã kết nối trực tuyến (Realtime) • Chế độ chỉ xem",
+        autoUpdate: "Cập nhật tức thì theo thời gian thực",
+        updatedAt: "Cập nhật lúc {time} (Realtime)",
         loadErr: "Không tải được dữ liệu: {err}",
-        footer: "Dữ liệu đồng bộ trực tiếp từ Firebase Realtime Database (Chế độ chỉ xem) • BattleTeams Bhop Timer",
+        footer: "Dữ liệu đồng bộ thời gian thực từ Supabase (Chế độ chỉ xem) • K4Tool Bhop & Parkour",
         close: "✕ Đóng",
         replay: "▶ Phát lại",
         stop: "⏹ Dừng",
@@ -894,13 +898,17 @@
     function classifyRun(rv, pathStr, isParkour) {
       const dur = (rv && typeof rv.t === "number") ? rv.t : 0;
       const st = computePathSpeedStats(pathStr, dur, !!isParkour);
-      const repAvg = Math.max(st.repAvg, (rv && typeof rv.avg === "number" ? Math.round(rv.avg) : 0));
-      const repMax = Math.max(st.repMax, (rv && typeof rv.max === "number" ? Math.round(rv.max) : 0));
-      const avgSpd = Math.max(st.avgSpd, repAvg);
-      const maxSpd = Math.max(st.maxSpd, repMax);
+      const rvAvg = (rv && typeof rv.avg === "number" ? Math.round(rv.avg) : 0);
+      const rvMax = (rv && typeof rv.max === "number" ? Math.round(rv.max) : 0);
+      // Phat hien metadata avg==max bi ghi loi tu ban tool cu (vd 2379/2379 trong khi duong chay p thuc te la 900/1188)
+      const rvCorrupt = (st.repAvg > 0 && rvAvg > 0 && rvAvg === rvMax && Math.abs(rvAvg - st.repAvg) > 30);
+      const repAvg = rvCorrupt ? st.repAvg : Math.max(st.repAvg, rvAvg);
+      const repMax = rvCorrupt ? st.repMax : Math.max(st.repMax, rvMax);
+      const avgSpd = rvCorrupt ? st.avgSpd : Math.max(st.avgSpd, repAvg);
+      const maxSpd = rvCorrupt ? st.maxSpd : Math.max(st.maxSpd, repMax);
       const hasNoSpeedData = (repAvg <= 0 || repMax <= 0) && !(rv && (rv.vip === 0 || rv.vip === false));
       const isVip = !!(
-        (rv && (rv.vip === 1 || rv.vip === true)) ||
+        (!rvCorrupt && rv && (rv.vip === 1 || rv.vip === true)) ||
         hasNoSpeedData ||
         avgSpd > NORMAL_AVG_LIMIT ||
         maxSpd > NORMAL_MAX_LIMIT
@@ -964,7 +972,7 @@
       const useLimit = false;
       const limitSec = 0;
       const idNum = mapKey.slice(1);
-      const isParkour = PARKOUR_MAP_IDS.has(idNum);
+      const isParkour = !!(m && m.is_parkour) || PARKOUR_MAP_IDS.has(idNum);
       const layout = getOfficialMapLayout(mapKey);
 
       // 1) Thu thập các chặng từ m.segs trên Cloud (chỉ lọc theo lh nếu đã có ít nhất 1 chặng gắn lh mới)
@@ -1067,6 +1075,7 @@
       }
 
       const runs = allRuns.filter((r) => {
+        if (isParkour) return true;
         if (boardMode === "normal") return !r.isVip;
         if (boardMode === "vip") return r.isVip;
         return true;
@@ -1849,21 +1858,88 @@
     });
     window.addEventListener("mouseup", () => { viewerState.dragging = false; });
 
-    // ==================== FETCH & INIT ====================
+    // ==================== FETCH & SUPABASE REALTIME INIT ====================
+    function isValidPublicMap(om) {
+      if (!om) return false;
+      const nm = (om.name || "").trim();
+      // 1 map chi hien thi tren Website khi da duoc doi ten (khong dung ten mac dinh Map #xx)
+      if (!nm || /^map\s*#?\d+$/i.test(nm)) return false;
+      // Va co day du he thong Start + Checkpoint + Finish (hoac la map Parkour)
+      if (om.is_parkour) return true;
+      return !!(om.has_start && om.has_finish && Number(om.cp_count || 0) > 0);
+    }
+
     async function fetchRecords() {
       const st = document.getElementById("statusText");
       const lu = document.getElementById("lastUpdate");
       try {
-        st.innerHTML = `<span class="dot"></span>${esc(t("syncing"))}`;
-        const [res, mapsRes] = await Promise.all([
-          fetch(FIREBASE_URL + "?t=" + Date.now(), { cache: "no-store" }),
-          fetch(FIREBASE_MAPS_URL + "?t=" + Date.now(), { cache: "no-store" }).catch(() => null)
-        ]);
-        if (!res.ok) throw new Error(`HTTP ${res.status} — Kiểm tra Firebase Rules (.read: true)`);
-        cachedData = await res.json();
-        if (mapsRes && mapsRes.ok) {
-          try { cachedMaps = await mapsRes.json(); } catch (_) {}
+        if (!sbClient) {
+          throw new Error("Chưa cấu hình SUPABASE_URL và SUPABASE_ANON_KEY trong index.html");
         }
+        st.innerHTML = `<span class="dot"></span>${esc(t("syncing"))}`;
+        const [mapsQ, runsQ, segsQ] = await Promise.all([
+          sbClient.from("official_maps").select("*").order("map_id", { ascending: true }),
+          sbClient.from("bhop_runs").select("*").order("time_sec", { ascending: true }).limit(2000),
+          sbClient.from("bhop_segments").select("*").order("seg_idx", { ascending: true }).limit(2000)
+        ]);
+        if (mapsQ.error) throw mapsQ.error;
+        if (runsQ.error) throw runsQ.error;
+        if (segsQ.error) throw segsQ.error;
+
+        const nextMaps = {};
+        const nextData = {};
+        for (const om of (mapsQ.data || [])) {
+          if (!isValidPublicMap(om)) continue;
+          const mk = "m" + om.map_id;
+          nextMaps[mk] = {
+            name: om.name,
+            ini: om.ini || "",
+            lh: om.layout_hash || "",
+            sc: Number(om.cp_count || 0) + 1,
+            require_lh: true
+          };
+          nextData[mk] = {
+            name: om.name,
+            is_parkour: !!om.is_parkour,
+            terrain: om.terrain_img ? Object.assign({ img: om.terrain_img }, om.terrain_meta || {}) : null,
+            runs: {},
+            segs: {}
+          };
+        }
+
+        for (const r of (runsQ.data || [])) {
+          const mk = "m" + r.map_id;
+          if (!nextData[mk]) continue;
+          nextData[mk].runs["r_" + r.id] = {
+            h: r.player,
+            t: Number(r.time_sec),
+            avg: Number(r.avg_speed || 0),
+            max: Number(r.max_speed || 0),
+            vip: r.category === "vip" ? 1 : 0,
+            segs: r.segs_csv || "",
+            p: r.path_str || "",
+            lh: r.layout_hash || "",
+            d: r.created_at ? new Date(r.created_at).toLocaleDateString() : "",
+            saves: Number(r.save_count || 0)
+          };
+        }
+
+        for (const s of (segsQ.data || [])) {
+          const mk = "m" + s.map_id;
+          if (!nextData[mk]) continue;
+          if (s.category === "normal" || !nextData[mk].segs["s" + s.seg_idx]) {
+            nextData[mk].segs["s" + s.seg_idx] = {
+              t: Number(s.time_sec),
+              h: s.holder || "Player",
+              p: s.path_str || "",
+              lh: s.layout_hash || ""
+            };
+          }
+        }
+
+        cachedMaps = nextMaps;
+        cachedData = nextData;
+
         const now = new Date();
         const loc = currentLang === "zh" ? "zh-CN" : (currentLang === "en" ? "en-US" : "vi-VN");
         st.innerHTML = `<span class="dot"></span>${esc(t("connected"))}`;
@@ -1872,6 +1948,23 @@
       } catch (err) {
         st.innerHTML = `<span class="dot err"></span>${esc(t("loadErr", { err: err.message }))}`;
       }
+    }
+
+    let _rtDebounce = null;
+    function scheduleRealtimeRefresh() {
+      if (_rtDebounce) clearTimeout(_rtDebounce);
+      _rtDebounce = setTimeout(() => { fetchRecords(); }, 400);
+    }
+
+    function initSupabaseRealtime() {
+      if (!sbClient) return;
+      try {
+        sbClient.channel("k4-bhop-live")
+          .on("postgres_changes", { event: "*", schema: "public", table: "official_maps" }, scheduleRealtimeRefresh)
+          .on("postgres_changes", { event: "*", schema: "public", table: "bhop_runs" }, scheduleRealtimeRefresh)
+          .on("postgres_changes", { event: "*", schema: "public", table: "bhop_segments" }, scheduleRealtimeRefresh)
+          .subscribe();
+      } catch (_) {}
     }
 
     document.getElementById("brandHome").addEventListener("click", () => navigate("#/"));
@@ -1887,7 +1980,8 @@
 
     applyStaticTranslations();
     fetchRecords();
-    setInterval(fetchRecords, 30000);
+    initSupabaseRealtime();
+    setInterval(fetchRecords, 60000);
   </script>
 </body>
 </html>
