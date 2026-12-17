@@ -986,7 +986,7 @@
       const segEntries = Object.entries(segsObj)
         .filter(([sk, sv]) => /^s\d+$/.test(sk) && sv && typeof sv === "object" && typeof sv.t === "number" && sv.t > 0);
       const hasMatchingLh = !!(layout.requireLh && layout.lh && segEntries.some(([, sv]) => sv.lh === layout.lh));
-      const segsLayoutMismatch = (layout.sc > 0 && segEntries.length > layout.sc && !hasMatchingLh);
+      const segsLayoutMismatch = (!isParkour && layout.sc > 0 && segEntries.length > layout.sc && !hasMatchingLh);
 
       const cloudSegs = segEntries
         .filter(([sk, sv]) => {
