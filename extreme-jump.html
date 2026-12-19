@@ -27,9 +27,15 @@ dl,.media{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}dd{font-size
 <main>
 <nav><a href="./index.html">← BT Bhop World Records</a><small id="count"></small></nav>
 <header><h1>Extreme <span>Jump</span></h1>
-<p>Những cú nhảy xa, xếp theo khoảng cách ngang từ lúc rời đất đến lúc đáp. Tốc độ tính bằng u/s.</p></header>
+<p>Mỗi tài khoản giữ một lượt tốt nhất cho từng vị trí. Tốc độ cơ bản của vũ khí càng thấp càng xếp cao. Nếu bằng nhau, người rời đất chậm hơn xếp trên. Đơn vị tốc độ là u/s.</p></header>
 <section class="path" aria-label="Kỹ thuật và bản đồ"><a href="#long-jump" id="lj">Long Jump</a><a href="#sbj" id="sbj">SBJ</a><span id="divider">/</span><a href="#long-jump/dust-2" id="dust">Dust 2</a></section>
 <div id="records"></div>
+<p id="feedback" role="status"></p><button id="reload">Cập nhật BXH</button>
+<details><summary>Quản lý thành tích · Owner</summary>
+<form id="admin"><label>Email<input type="email" id="mail" autocomplete="username" required></label>
+<label>Mật khẩu<input type="password" id="pass" autocomplete="current-password" required></label>
+<button>Đăng nhập</button></form>
+<button id="logout" hidden>Đăng xuất</button><p id="authmsg"></p></details>
 <details><summary>Xem thử một lượt trên máy</summary>
 <p>Chọn jumps.csv hoặc CSV của từng nhịp từ Extreme Jump. Dữ liệu, ảnh và clip chỉ dùng để xem trước trong tab này.</p>
 <form id="draft">
@@ -46,7 +52,7 @@ dl,.media{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}dd{font-size
 <template id="card"><article><div class="row"><div><small></small><h2></h2></div><strong></strong></div>
 <dl><div><dt>Độ cao dZ</dt><dd></dd></div><div><dt>Rời đất</dt><dd></dd></div><div><dt>TB hướng đích</dt><dd></dd></div><div><dt>Cao nhất</dt><dd></dd></div></dl>
 <div class="media"><a target="_blank" rel="noopener"><img alt="Vị trí nhảy" loading="lazy"></a><video controls playsinline preload="none"></video></div></article></template>
-<script src="extreme-records.js"></script>
+<script src="extreme-records.js?v=3"></script>
 <script>
 'use strict';
 const el=id=>document.getElementById(id);
@@ -59,15 +65,65 @@ function card(r,label){
  c.querySelector('strong').textContent=r.xy.toFixed(2)+' u';
  c.querySelectorAll('dd').forEach((node,i)=>node.textContent=r[fields[i]].toFixed(2));
  c.querySelector('a').href=c.querySelector('img').src=r.photo;
- c.querySelector('video').src=r.clip;
+ if(r.clip)c.querySelector('video').src=r.clip;
  return c;
 }
-const records=extremeRecords.filter(r=>valid(r)&&r.player&&r.map).sort((a,b)=>b.xy-a.xy);
+let records=[],session=null,urlsLive=[];
+const originApi='https://fechvwdnwxvkpfrgtlkk.supabase.co';
+async function request(path,data,token){
+ const headers={'Content-Type':'application/json',apikey:boardKey};
+ if(token)headers.Authorization='Bearer '+token;
+ const res=await fetch(originApi+path,{method:'POST',headers,body:JSON.stringify(data),cache:'no-store',referrerPolicy:'no-referrer'});
+ if(!res.ok)throw Error('Request failed');return res.json();
+}
+const rpc=(method,data={},token)=>request('/rest/v1/rpc/'+method,data,token);
+async function reload(){
+ el('feedback').textContent='Đang tải kết quả…';
+ try{
+  const data=await rpc('ej_board');
+  records=data.filter(valid).map(r=>({...dust2,...r,clip:r.localClip?'media/long-jump/dust-2/326.mp4':''}));
+  el('feedback').textContent='';render();
+ }catch{el('feedback').textContent='Không tải được BXH. Hãy kiểm tra kết nối rồi thử lại.'}
+}
+el('reload').onclick=reload;
+el('admin').onsubmit=async e=>{
+ e.preventDefault();let password=el('pass').value;el('pass').value='';
+ try{
+  const auth=await request('/auth/v1/token?grant_type=password',{email:el('mail').value.trim(),password});
+  if(await rpc('k4_route_role',{},auth.access_token)!=='owner')throw Error();
+  session=auth.access_token;el('admin').style.display='none';el('logout').hidden=false;el('authmsg').textContent='Đã xác nhận Owner.';render();
+ }catch{el('authmsg').textContent='Không thể xác nhận quyền Owner.'}
+};
+el('logout').onclick=()=>{session=null;el('admin').style.display='';el('logout').hidden=true;el('authmsg').textContent='';render()};
 function run(r,i){
  const c=card(r,'#'+(i+1)+' · Long Jump');
  c.querySelector('small').textContent='#'+(i+1)+'  /  LONG JUMP';
  const v=c.querySelector('video');
- v.poster=r.clip.replace('.mp4','.jpg');
+ v.poster=r.localClip?r.clip.replace('.mp4','.jpg'):r.photo;
+ if(!r.localClip){
+  v.removeAttribute('src');v.controls=false;
+  const load=document.createElement('button');load.textContent='Tải và xem clip';
+  load.onclick=async()=>{
+   load.disabled=true;
+   try{
+    const data=await rpc('ej_media',{key_id:r.id});if(!data)throw Error();
+    if(!c.isConnected)return;
+    const url=URL.createObjectURL(new Blob([Uint8Array.from(atob(data),s=>s.charCodeAt(0))],{type:'video/mp4'}));
+    urlsLive.push(url);v.src=url;v.controls=true;load.remove();v.play().catch(()=>{});
+   }catch{load.disabled=false;load.textContent='Thử tải lại clip'}
+  };
+  c.append(load);
+ }
+ if(session){
+  const remove=document.createElement('button');remove.textContent='Gỡ khỏi BXH';
+  remove.onclick=async()=>{
+   if(!confirm('Gỡ thành tích của '+r.player+' và clip do tiện ích tải lên?'))return;
+   try{await rpc('ej_remove',{key_id:r.id},session);await reload()}catch{el('feedback').textContent='Gỡ thất bại. Kiểm tra quyền Owner.'}
+  };
+  c.append(remove);
+ }
+ c.querySelector('strong').textContent=r.base+' u/s';
+ c.querySelector('small').textContent='#'+(i+1)+'  /  TỐC ĐỘ CƠ BẢN';
  v.addEventListener('play',()=>document.querySelectorAll('video').forEach(o=>{if(o!==v)o.pause()}));
  const speed=document.createElement('div');speed.className='row';
  const note=document.createElement('small');note.textContent='Tốc độ phát';speed.append(note);
@@ -85,6 +141,7 @@ function run(r,i){
  return c;
 }
 function render(){
+ urlsLive.forEach(u=>URL.revokeObjectURL(u));urlsLive=[];
  const lj=location.hash!=='#sbj';
  el('lj').classList.toggle('current',lj);el('sbj').classList.toggle('current',!lj);
  el('dust').hidden=el('divider').hidden=!lj;el('dust').classList.toggle('current',lj);
@@ -100,7 +157,7 @@ function render(){
  }
  if(!rows.length){const p=document.createElement('p');p.className='empty';p.textContent=records.length?'Chưa có lượt phù hợp với bộ lọc.':'Chưa có lượt được công bố. Mỗi lượt cần có ảnh vị trí và clip thực hiện.';el('records').append(p)}
 }
-window.addEventListener('hashchange',render);render();
+window.addEventListener('hashchange',render);reload();
 let rows=[],urls=[];
 function clearPreview(){el('preview').replaceChildren();urls.forEach(u=>URL.revokeObjectURL(u));urls=[]}
 el('draft').oninput=clearPreview;
