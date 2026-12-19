@@ -64,7 +64,7 @@ function card(r,label){
  c.querySelector('strong').textContent=r.weapon||'Chưa đọc được vũ khí';
  const num=n=>Number.isFinite(n)?n.toLocaleString('vi-VN',{maximumFractionDigits:2}):'—';
  const dl=c.querySelector('dl');
- for(const [name,value] of [['Cơ bản → Rời đất',num(r.base)+' → '+num(r.v0)+' u/s'],['Chiều cao',num(r.dz)+' u'],['Quãng đường thực tế',num(r.path)+' u'],['Giữ Shift cuối nhịp',num(r.shift)+' ms']]){
+ for(const [name,value] of [['Vmax – Vavg',num(r.max_speed)+' – '+num(r.vavg_xy)+' u/s'],['Chiều cao',num(r.dz)+' u'],['Quãng đường thực tế',num(r.path)+' u'],['Giữ Shift cuối nhịp',num(r.shift)+' ms']]){
   const div=document.createElement('div');div.append(document.createElement('dt'),document.createElement('dd'));
   div.firstChild.textContent=name;div.lastChild.textContent=value;dl.append(div);
  }
