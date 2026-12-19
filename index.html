@@ -377,12 +377,40 @@
     footer {
       text-align: center; margin-top: 34px; font-size: 12px; color: var(--sub); opacity: 0.78;
     }
+    [hidden] { display:none!important }
+    .viewer-canvas-wrap { touch-action:none }
+    .modal-body > *, .hero-rec-card, .brand, .board-card { min-width:0 }
+    .map-tile:focus-visible, button:focus-visible { outline: 3px solid var(--cyan); outline-offset:3px }
+    .btn:disabled { opacity:.5; cursor:default }
+    @media(max-width:680px) {
+      body { padding:10px }
+      .topbar,.modal-head,.modal-body,.map-hero-center { padding:12px; gap:10px }
+      .controls,.status-bar,.board-head,.list-head,.viewer-toolbar,.map-nav { flex-wrap:wrap; gap:8px }
+      .controls,.search-box {width:100%;max-width:none}
+      .brand h1 {font-size:16px}
+      .brand p {font-size:11px}
+      .maps-grid {grid-template-columns:minmax(0,1fr);gap:14px}
+      .center-records {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+      .hero-rec-card {padding:12px 5px;overflow-wrap:anywhere}
+      .hero-rec-card .big-time {font-size:clamp(17px,5.3vw,26px)}
+      .hero-rec-card .tag,.hero-rec-card .sub-holder {font-size:12px}
+      .modal-backdrop {padding:5px}
+      .modal-body {grid-template-columns:minmax(0,1fr)}
+      .map-viewer-box {grid-row:1}
+      .viewer-canvas-wrap {height:min(48vh,360px)}
+      .modal-head {position:static}
+      .modal-body>div {overflow-x:auto}
+      .btn,.lang-btn,.mode-btn {min-height:36px}
+      .board-card th,.board-card td {padding:10px 7px}
+      .board-card td:nth-child(2) {white-space:normal;overflow-wrap:anywhere;min-width:90px}
+    }
+
   </style>
 </head>
 <body>
   <div class="container">
     <div class="topbar">
-      <div class="brand" id="brandHome" title="Về danh sách bản đồ">
+      <div class="brand" id="brandHome" tabindex="0" role="link" title="Về danh sách bản đồ">
         <div class="badge-bt">BT</div>
         <div>
           <h1>BT BHOP WORLD RECORDS</h1>
@@ -391,8 +419,8 @@
       </div>
       <div class="controls" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
         <div class="mode-switch" id="topModeSwitch" title="Chọn loại bảng xếp hạng">
-          <button class="mode-btn active-normal" data-board-mode="normal" title="Nhảy thường (Avg ≤ 880 & Max ≤ 1500)">Normal</button>
-          <button class="mode-btn" data-board-mode="vip" title="Chấp nhận mọi cách gia tốc (Avg > 880 hoặc Max > 1500)">VIP</button>
+          <button class="mode-btn active-normal" data-board-mode="normal" title="Thành tích Normal theo phân loại đã lưu">Normal</button>
+          <button class="mode-btn" data-board-mode="vip" title="Thành tích được ghi nhận thuộc nhóm VIP">VIP</button>
           <button class="mode-btn" data-board-mode="full" title="Bảng xếp hạng tổng hợp cả Normal và VIP">Full</button>
         </div>
         <div class="lang-switch" id="langSwitch" title="Language / Ngôn ngữ / 语言">
@@ -405,14 +433,14 @@
     </div>
 
     <div class="status-bar">
-      <div id="statusText"><span class="dot"></span>Đang kết nối Firebase...</div>
-      <div id="lastUpdate">Tự động cập nhật mỗi 30 giây</div>
+      <div id="statusText"><span class="dot"></span>Đang kết nối Supabase...</div>
+      <div id="lastUpdate">Tự động cập nhật mỗi 60 giây</div>
     </div>
 
     <div id="appRoot"></div>
 
     <footer id="lblFooter">
-      Dữ liệu đồng bộ trực tiếp từ Firebase Realtime Database (Chế độ chỉ xem) • BattleTeams Bhop Timer
+      Dữ liệu đồng bộ trực tiếp từ Supabase (Chế độ chỉ xem) • BattleTeams Bhop Timer
     </footer>
   </div>
 
@@ -485,8 +513,8 @@
     let cachedData = null;
     let cachedMaps = null;
     let searchQuery = "";
-    const NORMAL_AVG_LIMIT = 880;
-    const NORMAL_MAX_LIMIT = 1500;
+
+
     const PARKOUR_MAP_IDS = new Set(["5003", "5004"]);
     let boardMode = "normal"; // "normal" (mặc định) | "vip" | "full"
     let maxRunsPerPlayer = 5; // Mặc định hiển thị tối đa 5 kết quả tốt nhất cho mỗi người
@@ -571,13 +599,13 @@
         pageTitle: "BT Bhop World Records — Live Leaderboard",
         subtitle: "World Records Leaderboard & Real Route Map",
         refresh: "↻ Refresh",
-        connecting: "Connecting to Firebase...",
+        connecting: "Connecting to Supabase...",
         syncing: "Syncing latest records...",
         connected: "Connected online • View-only mode",
-        autoUpdate: "Auto-updates every 30 seconds",
-        updatedAt: "Updated at {time} (auto-refresh 30s)",
+        autoUpdate: "Auto-updates every 60 seconds",
+        updatedAt: "Updated at {time} (auto-refresh 60s)",
         loadErr: "Failed to load data: {err}",
-        footer: "Live synced from Firebase Realtime Database (View-only) • BattleTeams Bhop Timer",
+        footer: "Live synced from Supabase (View-only) • BattleTeams Bhop Timer",
         close: "✕ Close",
         replay: "▶ Replay",
         stop: "⏹ Stop",
@@ -640,13 +668,13 @@
         pageTitle: "BT Bhop World Records — 实时纪录排行榜",
         subtitle: "连跳纪录排行榜 & 真实地图路线",
         refresh: "↻ 刷新",
-        connecting: "正在连接 Firebase...",
+        connecting: "正在连接 Supabase...",
         syncing: "正在同步最新数据...",
         connected: "已在线连接 • 仅查看模式",
-        autoUpdate: "每 30 秒自动更新",
+        autoUpdate: "每 60 秒自动更新",
         updatedAt: "更新于 {time} (每30秒自动刷新)",
         loadErr: "加载数据失败: {err}",
-        footer: "数据直接同步自 Firebase 实时数据库 (仅查看) • BattleTeams Bhop Timer",
+        footer: "数据直接同步自 Supabase (仅查看) • BattleTeams Bhop Timer",
         close: "✕ 关闭",
         replay: "▶ 回放",
         stop: "⏹ 停止",
@@ -809,6 +837,7 @@
       const cloudName = (bm && typeof bm.name === "string" && bm.name.trim().length > 0) ? bm.name.trim() : "";
       const recName = (m && typeof m.name === "string" && m.name.trim().length > 0) ? m.name.trim() : "";
       const rawName = cloudName || recName;
+      if (id==="108" && /^Shrimp\b/i.test(rawName)) return rawName.replace(/^Shrimp/i,"Shrine");
       const i18n = MAP_NAME_I18N[id];
       const defaultKnown = (FALLBACK_MAP_NAMES[id] || "").toLowerCase();
       if (cloudName && defaultKnown && cloudName.toLowerCase() !== defaultKnown && (!i18n || !Object.values(i18n).some((v) => v.toLowerCase() === cloudName.toLowerCase()))) {
@@ -843,11 +872,12 @@
     function parseRunSegsCsv(csv) {
       const map = new Map();
       if (!csv || typeof csv !== "string") return map;
-      for (const item of csv.split(",")) {
+      for (const [pos,item] of csv.split(",").entries()) {
         const kv = item.split(":");
-        if (kv.length !== 2) continue;
-        const idx = parseInt(kv[0], 10);
-        const val = parseFloat(kv[1]);
+        if (kv.length > 2) continue;
+        const idx = kv.length === 1 ? pos : Number(kv[0]);
+        if (!Number.isInteger(idx)) continue;
+        const val = Number(kv[kv.length-1]);
         if (isFinite(idx) && idx >= 0 && isFinite(val) && val > 0) map.set(idx, val);
       }
       return map;
@@ -858,7 +888,10 @@
         return null;
       }
       let entry = terrainImageCache.get(mapKey);
-      if (entry && entry.src === m.terrain.img) return entry;
+      if (entry && entry.src === m.terrain.img) {
+        if(!entry.loaded && onReady)entry.img.addEventListener("load",onReady,{once:true});
+        return entry;
+      }
       const img = new Image();
       entry = {
         src: m.terrain.img,
@@ -906,13 +939,8 @@
       const repMax = rvCorrupt ? st.repMax : Math.max(st.repMax, rvMax);
       const avgSpd = rvCorrupt ? st.avgSpd : Math.max(st.avgSpd, repAvg);
       const maxSpd = rvCorrupt ? st.maxSpd : Math.max(st.maxSpd, repMax);
-      const hasNoSpeedData = (repAvg <= 0 || repMax <= 0) && !(rv && (rv.vip === 0 || rv.vip === false));
-      const isVip = !!(
-        (!rvCorrupt && rv && (rv.vip === 1 || rv.vip === true)) ||
-        hasNoSpeedData ||
-        avgSpd > NORMAL_AVG_LIMIT ||
-        maxSpd > NORMAL_MAX_LIMIT
-      );
+      // Speed is display metadata. An unlabelled record must not win a ranked board.
+      const isVip = !isParkour && (rv?.category === "vip" || (!rv?.category && (rv?.vip === 1 || rv?.vip === true)));
       return { avgSpd, maxSpd, isVip };
     }
 
@@ -935,6 +963,36 @@
       const y = parseFloat(parts[1]);
       if (!isFinite(x) || !isFinite(y)) return null;
       return { ux: -y, uz: x };
+    }
+
+    // The desktop client hashes xyz and radius. The game DLL also includes shape and height.
+    function layoutCodes(om) {
+      const codes = new Set([om.layout_hash].filter(Boolean));
+      const zones = new Map();
+      for (const line of (om.ini||"").split(/\r?\n/)) {
+        const match = /^(start|cp\d+|finish)=(.+)$/i.exec(line.trim());
+        if (match) zones.set(match[1].toLowerCase(),match[2].split(",").map(v=>v.trim()));
+      }
+      const order=["start",...Array.from({length:Number(om.cp_count)},(_,i)=>"cp"+i),"finish"];
+      const round=x=>Math.abs(x%1)===0.5 ? Math.round(x/2)*2 : Math.round(x);
+      const fnv=str=>{
+        let h=2166136261;
+        for(const ch of str) h=Math.imul(h^ch.charCodeAt(0),16777619);
+        return (h>>>0).toString(16).padStart(8,"0");
+      };
+      let basic="",extended="";
+      for (const key of order) {
+        const p=zones.get(key);
+        if (!p || p.length<4 || p.slice(0,4).some(x=>!Number.isFinite(Number(x)))) return codes;
+        const last=p[p.length-1].toUpperCase();
+        const shape=p.length<6 || last==="P" ? 0 : last==="C" ? 1 : p[4]**2+p[5]**2>0.0001 ? 2 : 0;
+        const height=shape===0?220:shape===1?Number(p[4]):Number(p[6]??280);
+        const base=p.slice(0,4).map(Number).map(round).join(",");
+        basic+=base+";";
+        extended+=base+","+shape+","+round(Math.min(1200,Math.max(60,height)))+";";
+      }
+      codes.add(fnv(extended));
+      return codes;
     }
 
     function getOfficialMapLayout(mapKey) {
@@ -975,6 +1033,10 @@
       const isParkour = !!(m && m.is_parkour) || PARKOUR_MAP_IDS.has(idNum);
       const layout = getOfficialMapLayout(mapKey);
 
+      // Only official gates define the number of legs. Never infer it from old splits.
+      const accepted = cachedMaps[mapKey]?.accepted || new Set([layout.lh]);
+      const matches = hash => isParkour && hash==="parkour" || accepted.has(hash);
+
       // 1) Thu thập các chặng từ Supabase tách biệt hoàn toàn Normal & VIP (Parkour dùng chung 1 bảng chặng)
       const segsObj = isParkour
         ? ((m.segsNormal && typeof m.segsNormal === "object") ? m.segsNormal : {})
@@ -983,10 +1045,10 @@
           : ((boardMode === "vip")
             ? ((m.segsVip && typeof m.segsVip === "object") ? m.segsVip : {})
             : ((m.segs && typeof m.segs === "object") ? m.segs : {})));
-      const segEntries = Object.entries(segsObj)
+      const segEntries = Object.entries(segsObj).filter(([,v])=>matches(v.lh))
         .filter(([sk, sv]) => /^s\d+$/.test(sk) && sv && typeof sv === "object" && typeof sv.t === "number" && sv.t > 0);
-      const hasMatchingLh = !!(layout.requireLh && layout.lh && segEntries.some(([, sv]) => sv.lh === layout.lh));
-      const segsLayoutMismatch = (!isParkour && layout.sc > 0 && segEntries.length > layout.sc && !hasMatchingLh);
+      const hasMatchingLh = !!(!isParkour && layout.requireLh && layout.lh && segEntries.some(([, sv]) => matches(sv.lh)));
+      const segsLayoutMismatch = !isParkour && layout.sc > 0 && segEntries.some(([key])=>Number(key.slice(1))>=layout.sc);
 
       const cloudSegs = segEntries
         .filter(([sk, sv]) => {
@@ -1000,7 +1062,7 @@
             return true;
           }
           if (layout.sc > 0 && idx >= layout.sc) return false;
-          if (hasMatchingLh && sv.lh !== layout.lh) return false;
+          if (hasMatchingLh && !matches(sv.lh)) return false;
           return true;
         })
         .map(([sk, sv]) => {
@@ -1024,18 +1086,20 @@
       const allRuns = [];
       const seenKey = new Map();
       const runEntries = (m.runs && typeof m.runs === "object") ? Object.entries(m.runs) : [];
-      const hasMatchingRunLh = !!(layout.requireLh && layout.lh && runEntries.some(([, rv]) => rv && rv.lh === layout.lh));
+      const hasMatchingRunLh = !!(!isParkour && layout.requireLh && layout.lh && runEntries.some(([, rv]) => rv && matches(rv.lh)));
       if (runEntries.length > 0) {
         for (const [rk, rv] of runEntries) {
-          if (!rv || typeof rv !== "object" || typeof rv.t !== "number" || rv.t <= 0) continue;
+          if (!rv || !Number.isFinite(rv.t) || rv.t <= 0.35) continue;
+          if (isParkour ? rv.category !== "parkour" : !["normal","vip"].includes(rv.category)) continue;
           if (useLimit && rv.t >= limitSec) continue;
-          if (hasMatchingRunLh && rv.lh !== layout.lh) continue;
+          if (!matches(rv.lh)) continue;
           const segsMap = parseRunSegsCsv(rv.segs);
-          if (!isParkour && layout.sc > 0 && segsMap.size > 0 && segsMap.size !== layout.sc) continue;
+          if (!isParkour && layout.sc>0 && segsMap.size &&
+              (segsMap.size!==layout.sc || Math.max(...segsMap.keys())!==layout.sc-1)) segsMap.clear();
           const rawH = (typeof rv.h === "string" && rv.h.trim()) ? rv.h.trim() : ((typeof rv.n === "string" && rv.n.trim()) ? rv.n.trim() : "Player");
           const h = stripRegionPrefix(rawH) || rawH;
           let pStr = typeof rv.p === "string" ? rv.p : "";
-          if (layout.requireLh && !hasMatchingRunLh && layout.startPt && layout.finishPt && pStr) {
+          if (!isParkour && layout.requireLh && !hasMatchingRunLh && layout.startPt && layout.finishPt && pStr) {
             const pts = parsePath(pStr);
             if (pts.length >= 2) {
               const dStart = Math.hypot(pts[0].ux - layout.startPt.ux, pts[0].uz - layout.startPt.uz);
@@ -1045,8 +1109,10 @@
           }
           const isLegacyWr = typeof m.total === "number" && Math.abs(rv.t - m.total) < 0.02;
           const clsPath = pStr || (isLegacyWr ? cloudSegJoinedPath : "");
-          const cls = classifyRun(rv, clsPath, isParkour);
-          const sig = h.toLowerCase() + "_" + rv.t.toFixed(2);
+          const cls = rv.category
+            ? {avgSpd:rv.avg, maxSpd:rv.max, isVip:!isParkour && rv.category === "vip"}
+            : classifyRun(rv, clsPath, isParkour);
+          const sig = JSON.stringify([h.toLowerCase(),rv.t,rv.vip,rv.lh]);
           if (seenKey.has(sig)) continue;
           allRuns.push({
             id: rk,
@@ -1064,7 +1130,7 @@
       }
 
       // Bảo đảm kỉ lục tổng WR (m.total) luôn nằm trên BXH kể cả khi dữ liệu cũ chưa có node runs (chỉ dùng khi chưa có run gắn lh mới)
-      if (!hasMatchingRunLh && typeof m.total === "number" && m.total > 0 && (!useLimit || m.total < limitSec)) {
+      if (!layout.requireLh && !hasMatchingRunLh && typeof m.total === "number" && m.total > 0 && (!useLimit || m.total < limitSec)) {
         const rawTh = (typeof m.total_holder === "string" && m.total_holder.trim()) ? m.total_holder.trim() : "Player";
         const th = stripRegionPrefix(rawTh) || rawTh;
         const legacyPath = typeof m.full_path === "string" ? m.full_path : "";
@@ -1109,7 +1175,7 @@
         }
       }
       for (const r of runs) {
-        if (!r.segsMap || r.segsMap.size === 0) continue;
+        if (isParkour || !r.segsMap || r.segsMap.size === 0) continue;
         for (const [sIdx, sTime] of r.segsMap.entries()) {
           if (sTime <= 0) continue;
           if (layout.sc > 0 && sIdx >= layout.sc) continue;
@@ -1190,6 +1256,13 @@
         } else if (!hasCompleteSegs || vBest <= 0 || vBest > runs[0].t) {
           vBest = runs[0].t;
         }
+      }
+
+      // Only report times supported by a continuous route.
+      const complete = isParkour ? segList.length && segList[0].u===0 && segList[segList.length-1].v===layout.sc
+        : segList.length===layout.sc && segList.every((s,i)=>s.idx===i);
+      if (!complete || !runs.length || segList.reduce((sum,s)=>sum+s.t,0)>runs[0].t+0.001) {
+        segList=[]; vBest=0;
       }
 
       // Giới hạn tối đa maxRunsPerPlayer (mặc định 5 kết quả) tốt nhất cho mỗi người chơi
@@ -1418,7 +1491,7 @@
     function getRoute() {
       const h = (window.location.hash || "#/").trim();
       const m = /^#\/map\/(\d+)$/.exec(h);
-      if (m) return { page: "map", mapKey: "m" + m[1] };
+      if (m) return { page: "map", mapKey: m[1]==="1" ? "m31" : "m"+m[1] };
       return { page: "list" };
     }
 
@@ -1426,14 +1499,17 @@
       window.location.hash = hash;
     }
 
+    let thumbs=null;
     function renderApp() {
+      if(thumbs){thumbs.disconnect();thumbs=null;}
       const root = document.getElementById("appRoot");
       if (!cachedData || typeof cachedData !== "object") {
-        root.innerHTML = `<div class="empty">Đang chờ dữ liệu từ Firebase...</div>`;
+        root.innerHTML = `<div class="empty">Đang chờ dữ liệu từ Supabase...</div>`;
         return;
       }
 
       const route = getRoute();
+      document.getElementById("topModeSwitch").hidden = route.page==="map";
       if (route.page === "map") {
         renderMapDetailPage(root, route.mapKey);
       } else {
@@ -1446,7 +1522,7 @@
       const entries = Object.entries(cachedData)
         .filter(([k, v]) => /^m\d+$/.test(k) && v && typeof v === "object")
         .map(([k, v]) => extractMapData(k, v))
-        .filter((md) => md.runs.length > 0)
+        .filter(md => md.idNum !== "1")
         .sort((a, b) => parseInt(a.idNum, 10) - parseInt(b.idNum, 10));
 
       const q = searchQuery.trim().toLowerCase();
@@ -1476,7 +1552,7 @@
 
             const pkBadge = md.isParkour ? `<span class="parkour-badge" style="margin-left:6px;vertical-align:middle;">PARKOUR</span>` : "";
             return `
-              <div class="map-tile" data-map="${md.idNum}">
+              <div class="map-tile" tabindex="0" role="link" data-map="${md.idNum}">
                 <div class="tile-preview">
                   <canvas id="${cvId}"></canvas>
                   <span class="tile-id">MAP #${esc(md.idNum)}</span>
@@ -1523,22 +1599,34 @@
         el.addEventListener("click", () => navigate("#/map/" + el.getAttribute("data-map")));
       });
 
-      requestAnimationFrame(() => {
-        for (const job of thumbJobs) {
-          const cv = document.getElementById(job.cvId);
-          if (!cv) continue;
-          const redraw = () => {
-            const t = getTerrainEntry(job.mapKey, job.raw, redraw);
-            renderMapCanvas(cv, job.lines, t, { isThumb: true, layout: job.layout });
-          };
-          redraw();
-        }
-      });
+      const renderThumb=async cv=>{
+        const job=cv.job;
+        const redraw=()=>{
+          if(!cv.isConnected)return;
+          const t=getTerrainEntry(job.mapKey,job.raw,redraw);
+          renderMapCanvas(cv,job.lines,t,{isThumb:true,layout:job.layout});
+        };
+        redraw();
+        if(!job.raw.terrain){await ensureTerrain(job.mapKey,job.raw);redraw();}
+      };
+      if ("IntersectionObserver" in window) thumbs=new IntersectionObserver((entries,obs)=>{
+        for(const e of entries)if(e.isIntersecting && e.target.isConnected){obs.unobserve(e.target);renderThumb(e.target);}
+      },{rootMargin:"100px"});
+      for(const job of thumbJobs){
+        const cv=document.getElementById(job.cvId);
+        if(cv){cv.job=job;if(thumbs)thumbs.observe(cv);else renderThumb(cv);}
+      }
     }
 
     // ---------- TRANG 2: CHI TIẾT MAP (KỈ LỤC THẬT + ẢO CHÍNH GIỮA, BXH #1 #2 #3 PHÍA DƯỚI) ----------
     function renderMapDetailPage(root, mapKey) {
       const m = cachedData[mapKey];
+      if(m && !m.terrain)ensureTerrain(mapKey,m).then(()=>{
+        if(m.terrain && cachedData[mapKey]===m && getRoute().mapKey===mapKey && viewerState.open){
+          viewerState.terrain=getTerrainEntry(mapKey,m,drawDetailViewer);
+          drawDetailViewer();
+        }
+      });
       if (!m) {
         root.innerHTML = `
           <div class="map-nav">
@@ -1555,7 +1643,7 @@
       const vbT = md.vBest > 0 ? fmtTime(md.vBest) : "--:--.--";
       const vbSub = md.segList.length > 0 ? t("vbSubCount", { n: md.segList.length }) : t("noSegData");
 
-      const modeLabel = boardMode === "normal" ? t("modeNormal") : (boardMode === "vip" ? t("modeVip") : t("modeFull"));
+      const modeLabel = md.isParkour ? "Parkour" : boardMode === "normal" ? t("modeNormal") : (boardMode === "vip" ? t("modeVip") : t("modeFull"));
       const wrTimeVal = md.wrRun ? md.wrRun.t : 0;
       const rowsHtml = md.runs.length === 0
         ? `<tr><td colspan="7" style="text-align:center;color:var(--sub);padding:28px;">${esc(t("emptyBoard", { mode: modeLabel }))}</td></tr>`
@@ -1568,7 +1656,7 @@
             const attemptTag = r.playerAttempt > 1
               ? ` <span style="font-size:11px;color:var(--sub);font-weight:600;background:rgba(255,255,255,0.06);padding:2px 6px;border-radius:6px;margin-left:5px;">Top ${r.playerAttempt}</span>`
               : "";
-            const catBadge = r.isVip
+            const catBadge = md.isParkour ? '<span class="parkour-badge">PARKOUR</span>' : r.isVip
               ? `<span class="cat-badge vip">VIP</span>`
               : `<span class="cat-badge normal">NORMAL</span>`;
             const spdInfo = (r.avgSpd > 0 || r.maxSpd > 0)
@@ -1622,7 +1710,7 @@
           <div class="board-head">
             <div class="sec-title">${esc(t("boardTitle", { mode: modeLabel, n: md.runs.length }))}</div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <div class="mode-switch" id="detailModeSwitch">
+              <div class="mode-switch" id="detailModeSwitch" ${md.isParkour ? "hidden" : ""}>
                 <button class="mode-btn ${boardMode === "normal" ? "active-normal" : ""}" data-board-mode="normal">Normal</button>
                 <button class="mode-btn ${boardMode === "vip" ? "active-vip" : ""}" data-board-mode="vip">VIP</button>
                 <button class="mode-btn ${boardMode === "full" ? "active-full" : ""}" data-board-mode="full">Full</button>
@@ -1675,7 +1763,20 @@
     }
 
     // ---------- KHUNG 3: XEM CHI TIẾT KỈ LỤC & LỘ TRÌNH TRÊN MAP THẬT ----------
-    function openRunDetailModal(md, info) {
+    let modalRequest = 0;
+    async function openRunDetailModal(md, info) {
+      const request = ++modalRequest;
+      if (info.run && /^r_\d+$/.test(info.run.id)) {
+        const id=Number(info.run.id.slice(2));
+        try {
+          await loadPaths([id]);
+          if (request !== modalRequest) return;
+          info.run.p=pathCache.get(id) || "";
+        } catch (err) {
+          if(request===modalRequest) document.getElementById("statusText").textContent=t("loadErr",{err:err.message});
+          return;
+        }
+      }
       stopReplay();
       const modal = document.getElementById("detailModal");
       const titleWrap = document.getElementById("modalTitleWrap");
@@ -1702,7 +1803,7 @@
           const dEnd = Math.hypot(sLast.ux - wLast.ux, sLast.uz - wLast.uz);
           if (dStart > 800 || dEnd > 800) segMatchesWr = false;
         }
-        lines = segMatchesWr ? segLines : (wrPts.length >= 2 ? [wrPts] : segLines);
+        lines = segMatchesWr ? segLines : [];
         titleHtml = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
           <span class="seg-badge start">${esc(t("vbBadge"))}</span>
           <strong style="font-size:18px;">${esc(md.name)}</strong>
@@ -1717,10 +1818,10 @@
         const r = info.run;
         const fullPts = parsePath(r.p);
         if (fullPts.length >= 2) lines = [fullPts];
-        else if (info.rank === 1) lines = md.segList.map((s) => parsePath(s.p)).filter((l) => l.length >= 2);
+
 
         const rankCls = info.rank <= 3 ? `rank-${info.rank}` : "";
-        const catBadge = r.isVip
+        const catBadge = md.isParkour ? '<span class="parkour-badge">PARKOUR</span>' : r.isVip
           ? `<span class="cat-badge vip">VIP</span>`
           : `<span class="cat-badge normal">NORMAL</span>`;
         titleHtml = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
@@ -1738,8 +1839,7 @@
           segRows = Array.from(r.segsMap.entries())
             .sort((a, b) => a[0] - b[0])
             .map(([idx, t]) => ({ idx, t, h: r.h }));
-        } else if (info.rank === 1 && md.segList.length > 0) {
-          segRows = md.segList.map((s) => ({ idx: s.idx, t: s.t, h: s.h }));
+
         }
       }
 
@@ -1772,8 +1872,9 @@
               const vLbl = (v >= finishNodeNum) ? "Finish" : `CP ${v}`;
               lbl = `${uLbl} → ${vLbl} ⚡`;
               cls = (u === 0) ? "start" : ((v >= finishNodeNum) ? "finish" : "");
-            } else if (s.idx === 0) { lbl = "Start → CP 1"; cls = "start"; }
-            else if (s.idx === finishNodeNum - 1 || s.idx === lastIdx) { lbl = `CP ${s.idx} → Finish`; cls = "finish"; }
+            } else if (s.idx===0 && finishNodeNum===1) { lbl="Start → Finish"; cls="finish"; }
+            else if (s.idx === 0) { lbl = "Start → CP 1"; cls = "start"; }
+            else if (s.idx === finishNodeNum - 1) { lbl = `CP ${s.idx} → Finish`; cls = "finish"; }
             else { lbl = `CP ${s.idx} → CP ${s.idx + 1}`; }
             const pct = Math.min(100, Math.round((s.t / maxSegT) * 100));
             return `
@@ -1807,7 +1908,7 @@
         </div>
 
         <div class="sec-title" style="margin:6px 0 10px;">${esc(t("segTimesTitle"))}</div>
-        <div style="background:rgba(7,12,24,0.7);border:1px solid var(--border);border-radius:12px;overflow:hidden;">
+        <div style="background:rgba(7,12,24,0.7);border:1px solid var(--border);border-radius:12px;overflow-x:auto;">
           <table>
             <thead>
               <tr>
@@ -1823,6 +1924,12 @@
       `;
 
       const terrain = getTerrainEntry(md.mapKey, md.raw, () => drawDetailViewer());
+      if(!terrain)ensureTerrain(md.mapKey,md.raw).then(()=>{
+        if(md.raw.terrain && viewerState.open && hintEl.isConnected && getRoute().mapKey===md.mapKey){
+          viewerState.terrain=getTerrainEntry(md.mapKey,md.raw,drawDetailViewer);
+          hintEl.replaceChildren();drawDetailViewer();
+        }
+      });
       if (!terrain) {
         hintEl.innerHTML = `<div class="terrain-hint">${t("terrainMissing")}</div>`;
       } else {
@@ -1840,7 +1947,10 @@
       viewerState.showTerrain = true;
       document.getElementById("btnToggleTerrain").textContent = t("terrainOn");
 
+      document.getElementById("btnReplay").disabled = !lines.length;
       modal.classList.add("open");
+      modal.querySelector(".modal").scrollTop=0;
+      document.getElementById("btnCloseModal").focus();
       requestAnimationFrame(() => drawDetailViewer());
     }
 
@@ -1888,10 +1998,10 @@
       viewerState.replaying = true;
       viewerState.replayIdx = 0;
       document.getElementById("btnReplay").textContent = t("stop");
-      const speedPtsPerFrame = Math.max(0.45, flat.length / 260);
-      const step = () => {
+      const start = performance.now();
+      const step = (now) => {
         if (!viewerState.replaying) return;
-        viewerState.replayIdx += speedPtsPerFrame;
+        viewerState.replayIdx = ((now-start)%5000)/5000 * flat.length;
         if (viewerState.replayIdx >= flat.length) viewerState.replayIdx = 0;
         drawDetailViewer();
         viewerState.rafId = requestAnimationFrame(step);
@@ -1900,6 +2010,7 @@
     }
 
     function closeDetailModal() {
+      ++modalRequest;
       stopReplay();
       viewerState.open = false;
       document.getElementById("detailModal").classList.remove("open");
@@ -1928,18 +2039,19 @@
       viewerState.zoom = Math.max(0.6, Math.min(6, viewerState.zoom * factor));
       drawDetailViewer();
     }, { passive: false });
-    vw.addEventListener("mousedown", (e) => {
+    vw.addEventListener("pointerdown", (e) => {
+      vw.setPointerCapture(e.pointerId);
       viewerState.dragging = true;
       viewerState.dragStartX = e.clientX - viewerState.panX;
       viewerState.dragStartY = e.clientY - viewerState.panY;
     });
-    window.addEventListener("mousemove", (e) => {
+    window.addEventListener("pointermove", (e) => {
       if (!viewerState.dragging) return;
       viewerState.panX = e.clientX - viewerState.dragStartX;
       viewerState.panY = e.clientY - viewerState.dragStartY;
       drawDetailViewer();
     });
-    window.addEventListener("mouseup", () => { viewerState.dragging = false; });
+    vw.addEventListener("lostpointercapture", () => { viewerState.dragging = false; });
 
     // ==================== FETCH & SUPABASE REALTIME INIT ====================
     function isValidPublicMap(om) {
@@ -1952,7 +2064,62 @@
       return !!(om.has_start && om.has_finish && Number(om.cp_count || 0) > 0);
     }
 
+    let refreshing = false, refreshAgain = false;
+    const pathCache = new Map();
+    async function pages(query) {
+      const data = [];
+      while (true) {
+        const page = await query().range(data.length, data.length + 249);
+        if (page.error) throw page.error;
+        if (!page.data.length) return {data};
+        data.push(...page.data);
+      }
+    }
+    async function loadPaths(ids) {
+      const missing=[...new Set(ids)].filter(id=>!pathCache.has(id));
+      for(let i=0;i<missing.length;i+=50) {
+        const part=missing.slice(i,i+50);
+        const paths=await pages(()=>sbClient.from("bhop_runs").select("id,path_str").in("id",part).order("id"));
+        for(const r of paths.data) pathCache.set(r.id,r.path_str || "");
+      }
+    }
+    async function loadRuns() {
+      const rows=await pages(()=>sbClient.from("bhop_runs")
+        .select("id,map_id,player,time_sec,avg_speed,max_speed,category,segs_csv,layout_hash,created_at,save_count").order("id"));
+      const live=new Set(rows.data.map(r=>r.id));
+      for(const id of pathCache.keys()) if (!live.has(id)) pathCache.delete(id);
+      rows.data.sort((a,b)=>a.time_sec-b.time_sec || a.id-b.id);
+      return rows;
+    }
+    const terrainCache=new Map();
+    async function loadMaps() {
+      const maps=await pages(()=>sbClient.from("official_maps")
+        .select("map_id,name,ini,layout_hash,cp_count,is_parkour,has_start,has_finish,updated_at").order("map_id"));
+      for (const m of maps.data) {
+        const cached=terrainCache.get(m.map_id);
+        if(cached && cached.updated_at===m.updated_at) Object.assign(m,cached);
+      }
+      return maps;
+    }
+    const imageRequests=new Map();
+    async function ensureTerrain(key,m){
+      const id=Number(key.slice(1)), stamp=m.stamp;
+      if(m.terrain || !Number.isInteger(id))return;
+      const tag=id+"/"+stamp;
+      if(!imageRequests.has(tag)){
+        const req=sbClient.from("official_maps").select("map_id,terrain_img,terrain_meta,updated_at").in("map_id",[id]).limit(1)
+          .then(({data,error})=>{
+            if(error || !data?.[0] || data[0].updated_at!==stamp)return null;
+            terrainCache.set(id,data[0]);return data[0];
+          }).catch(()=>null).finally(()=>imageRequests.delete(tag));
+        imageRequests.set(tag,req);
+      }
+      const row=await imageRequests.get(tag);
+      if(row?.terrain_img)m.terrain=Object.assign({img:row.terrain_img},row.terrain_meta||{});
+    }
     async function fetchRecords() {
+      if (refreshing) { refreshAgain = true; return; }
+      refreshing = true;
       const st = document.getElementById("statusText");
       const lu = document.getElementById("lastUpdate");
       try {
@@ -1961,9 +2128,9 @@
         }
         st.innerHTML = `<span class="dot"></span>${esc(t("syncing"))}`;
         const [mapsQ, runsQ, segsQ] = await Promise.all([
-          sbClient.from("official_maps").select("*").order("map_id", { ascending: true }),
-          sbClient.from("bhop_runs").select("*").order("time_sec", { ascending: true }).limit(2000),
-          sbClient.from("bhop_segments").select("*").order("seg_idx", { ascending: true }).limit(2000)
+          loadMaps(),
+          loadRuns(),
+          pages(() => sbClient.from("bhop_segments").select("map_id,seg_idx,time_sec,holder,path_str,layout_hash,category").order("map_id").order("seg_idx").order("category"))
         ]);
         if (mapsQ.error) throw mapsQ.error;
         if (runsQ.error) throw runsQ.error;
@@ -1978,10 +2145,12 @@
             name: om.name,
             ini: om.ini || "",
             lh: om.layout_hash || "",
+            accepted:layoutCodes(om),
             sc: Number(om.cp_count || 0) + 1,
             require_lh: true
           };
           nextData[mk] = {
+            stamp:om.updated_at,
             name: om.name,
             is_parkour: !!om.is_parkour,
             terrain: om.terrain_img ? Object.assign({ img: om.terrain_img }, om.terrain_meta || {}) : null,
@@ -1992,17 +2161,32 @@
           };
         }
 
+        // Prefer the current published layout, never the most recent score.
+        const first=new Set(), paths=[];
+        const eligibleRun = (r,m) => m && Number.isFinite(Number(r.time_sec)) && Number(r.time_sec)>0.35 &&
+          (m.is_parkour ? r.category==="parkour" : ["normal","vip"].includes(r.category));
+        const isCurrent=(row,m)=>m && (m.accepted.has(row.layout_hash) ||
+          (nextData["m"+(row.map_id===1?31:row.map_id)]?.is_parkour && row.layout_hash==="parkour"));
+        for(const r of runsQ.data) {
+          const id=r.map_id===1?31:r.map_id;
+          if(!eligibleRun(r,nextData["m"+id]) || !isCurrent(r,nextMaps["m"+id])) continue;
+          const group=[id,r.category].join("/");
+          if(!first.has(group)) paths.push(r.id);
+          first.add(group);
+        }
+        await loadPaths(paths);
         for (const r of (runsQ.data || [])) {
-          const mk = "m" + r.map_id;
-          if (!nextData[mk]) continue;
+          const mk = r.map_id===1 ? "m31" : "m"+r.map_id;
+          if (!eligibleRun(r,nextData[mk]) || !isCurrent(r,nextMaps[mk])) continue;
           nextData[mk].runs["r_" + r.id] = {
             h: r.player,
             t: Number(r.time_sec),
             avg: Number(r.avg_speed || 0),
             max: Number(r.max_speed || 0),
+            category: r.category,
             vip: r.category === "vip" ? 1 : 0,
             segs: r.segs_csv || "",
-            p: r.path_str || "",
+            p: pathCache.get(r.id) || "",
             lh: r.layout_hash || "",
             d: r.created_at ? new Date(r.created_at).toLocaleDateString() : "",
             saves: Number(r.save_count || 0)
@@ -2010,8 +2194,10 @@
         }
 
         for (const s of (segsQ.data || [])) {
-          const mk = "m" + s.map_id;
-          if (!nextData[mk]) continue;
+          const mk = s.map_id===1 ? "m31" : "m"+s.map_id;
+          if (!isCurrent(s,nextMaps[mk]) || !["normal","vip"].includes(s.category) ||
+              (nextData[mk].is_parkour && s.category!=="normal") ||
+              !Number.isFinite(Number(s.time_sec)) || Number(s.time_sec)<=0.05) continue;
           const sk = "s" + s.seg_idx;
           const obj = {
             t: Number(s.time_sec),
@@ -2020,11 +2206,8 @@
             lh: s.layout_hash || "",
             cat: s.category || "normal"
           };
-          if (s.category === "vip") {
-            nextData[mk].segsVip[sk] = obj;
-          } else {
-            nextData[mk].segsNormal[sk] = obj;
-          }
+          const target=s.category==="vip" ? nextData[mk].segsVip : nextData[mk].segsNormal;
+          if (!target[sk] || obj.t < target[sk].t) target[sk]=obj;
           if (!nextData[mk].segs[sk] || obj.t < nextData[mk].segs[sk].t) {
             nextData[mk].segs[sk] = obj;
           }
@@ -2040,13 +2223,16 @@
         renderApp();
       } catch (err) {
         st.innerHTML = `<span class="dot err"></span>${esc(t("loadErr", { err: err.message }))}`;
+      } finally {
+        refreshing = false;
+        if (refreshAgain) { refreshAgain = false; scheduleRealtimeRefresh(); }
       }
     }
 
     let _rtDebounce = null;
     function scheduleRealtimeRefresh() {
       if (_rtDebounce) clearTimeout(_rtDebounce);
-      _rtDebounce = setTimeout(() => { fetchRecords(); }, 400);
+      _rtDebounce = setTimeout(() => { fetchRecords(); }, 1500);
     }
 
     function initSupabaseRealtime() {
@@ -2054,12 +2240,22 @@
       try {
         sbClient.channel("k4-bhop-live")
           .on("postgres_changes", { event: "*", schema: "public", table: "official_maps" }, scheduleRealtimeRefresh)
-          .on("postgres_changes", { event: "*", schema: "public", table: "bhop_runs" }, scheduleRealtimeRefresh)
+          .on("postgres_changes", { event: "*", schema: "public", table: "bhop_runs" }, e => {
+            if (e.eventType === "UPDATE") pathCache.delete(e.new.id);
+            scheduleRealtimeRefresh();
+          })
           .on("postgres_changes", { event: "*", schema: "public", table: "bhop_segments" }, scheduleRealtimeRefresh)
           .subscribe();
       } catch (_) {}
     }
 
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) fetchRecords(); });
+    document.addEventListener("keydown",e=>{
+      if (e.key==="Escape" && viewerState.open) closeDetailModal();
+      if ((e.key==="Enter" || e.key===" ") && e.target.matches(".map-tile,#brandHome")) {
+        e.preventDefault(); e.target.click();
+      }
+    });
     document.getElementById("brandHome").addEventListener("click", () => navigate("#/"));
     document.getElementById("btnRefresh").addEventListener("click", fetchRecords);
     document.querySelectorAll("#topModeSwitch [data-board-mode]").forEach((btn) => {
@@ -2074,7 +2270,7 @@
     applyStaticTranslations();
     fetchRecords();
     initSupabaseRealtime();
-    setInterval(fetchRecords, 60000);
+    setInterval(() => { if (!document.hidden) fetchRecords(); }, 60000);
   </script>
 </body>
 </html>
