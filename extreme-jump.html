@@ -45,13 +45,15 @@ dl,.media{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}dd{font-size
 <label>Xác nhận kỹ thuật<select id="tech"><option value="LJ">Long Jump</option><option>SBJ</option></select></label>
 <label>Bán kính rời đất A<input id="ra" type="range" min="5" max="80" value="30"></label>
 <label>Bán kính tiếp đất B<input id="rb" type="range" min="5" max="80" value="36"></label>
+<label>Địa hình<select id="terrain"><option value="">Hai mặt phẳng ngang</option><option value="a">Dốc ở A</option><option value="b">Dốc ở B</option><option value="ab">Dốc ở cả hai đầu</option></select></label>
+<div id="calibration" hidden style="width:100%"><p>Chọn thêm ít nhất hai nhịp thành công cùng hướng trên cùng mặt dốc. Các điểm cần trải ra theo hai chiều. Có thể chọn nhiều CSV cùng lúc ở trên.</p><div id="samples"></div><strong id="fit"></strong></div>
 <label>Ảnh vị trí F8 (tùy chọn)<input type="file" id="photo" accept="image/jpeg,image/png,image/webp"></label>
 <div style="width:100%"><small id="radii"></small><img id="plot" style="max-height:230px" alt="Sơ đồ dọc theo hướng nhảy"><p id="check" role="status"></p></div>
 <button id="save" disabled>Công bố vị trí</button></form></div></details>
 <details id="local"><summary>Xem thử một lượt trên máy</summary>
 <p>Chọn jumps.csv hoặc CSV của từng nhịp từ Extreme Jump. Dữ liệu, ảnh và clip chỉ dùng để xem trước trong tab này.</p>
 <form id="draft">
-<label>Tệp CSV V10 hoặc Extreme Jump<input type="file" id="csv" accept=".csv" required></label>
+<label>Tệp CSV V10 hoặc Extreme Jump (có thể chọn nhiều)<input type="file" id="csv" accept=".csv" multiple required></label>
 <label>Nhịp nhảy<select id="jump" required></select></label>
 <label>Clip để xem kèm (tùy chọn)<input id="clip" type="file" accept="video/mp4,video/webm"></label>
 <button>Xem thử</button></form>
@@ -141,17 +143,20 @@ let rows=[],urls=[];
 function clearPreview(){el('preview').replaceChildren();urls.forEach(u=>URL.revokeObjectURL(u));urls=[]}
 el('draft').oninput=clearPreview;
 el('csv').onchange=async()=>{
- const file=el('csv').files[0];rows=[];el('jump').replaceChildren();showConfig();el('message').textContent='';
+ const files=Array.from(el('csv').files),file=files[0];rows=[];el('jump').replaceChildren();showConfig();el('message').textContent='';
  if(!file)return;
  try{
-  if(file.size>2000000)throw Error();
-  const text=await file.text();if(file!==el('csv').files[0])return;
+  if(files.length>10||files.some(f=>f.size>2000000))throw Error();
+  const all=await Promise.all(files.map(async (f,index)=>{
+  const text=await f.text();
   const [header,...lines]=text.trim().split(/\r?\n/),keys=header.split(',');
-  rows=lines.map(line=>{const cells=line.split(','),r=Object.fromEntries(keys.map((k,i)=>[k,cells[i]]));
+  return lines.map(line=>{const cells=line.split(','),r=Object.fromEntries(keys.map((k,i)=>[k,cells[i]]));r.source=index+1;
    for(const k of ['xy',...fields,'path_xy','last_shift_ms','cap'])r[k]=r[k]?.trim()?Number(r[k]):NaN;return r
   }).filter(r=>valid(r)&&['AB','BA'].includes(r.direction)&&['near','review'].includes(r.match));
-  if(!rows.length)throw Error();
-  rows.forEach((r,i)=>el('jump').add(new Option(r.start_s+'s · '+r.direction+' · '+r.xy+' u'+(r.match==='review'?' · cần kiểm tra':''),i)));showConfig();
+  }));
+  if(file!==el('csv').files[0])return;
+  rows=all.flat();if(!rows.length)throw Error();
+  rows.forEach((r,i)=>el('jump').add(new Option(sampleLabel(r),i)));showConfig();
 
  }catch{el('message').textContent='Không đọc được nhịp hợp lệ. Hãy chọn jumps.csv hoặc CSV trong Crossings.'}
 };
@@ -166,5 +171,5 @@ el('draft').onsubmit=e=>{
  el('preview').append(c);
 };
 </script>
-<script src="extreme-editor.js?v=4"></script>
+<script src="extreme-editor.js?v=5"></script>
 </html>

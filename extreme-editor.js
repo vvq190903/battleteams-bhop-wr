@@ -169,33 +169,70 @@ function manage(){
  }
  showConfig(false);
 }
+function sampleLabel(r){return 'Tệp '+r.source+' · '+r.start_s+' s · XY '+r.xy+' u · ΔZ '+r.dz+' u'}
+function heightError(t,s,p){
+ return Math.abs(t[p+'z']-s[p+'z']-(s['k'+p+'x']||0)*(t[p+'x']-s[p+'x'])-(s['k'+p+'y']||0)*(t[p+'y']-s[p+'y']));
+}
+function fitSlope(s,points,p){
+ let xx=0,xy=0,yy=0,xz=0,yz=0;
+ for(const t of points){
+  const x=t[p+'x']-s[p+'x'],y=t[p+'y']-s[p+'y'],z=t[p+'z']-s[p+'z'];
+  xx+=x*x;xy+=x*y;yy+=y*y;xz+=x*z;yz+=y*z;
+ }
+ const det=xx*yy-xy*xy;
+ if(!(det>25*(xx+yy)))return false;
+ const kx=(yy*xz-xy*yz)/det,ky=(xx*yz-xy*xz)/det;
+ if(!(Math.max(Math.abs(kx),Math.abs(ky))<=2))return false;
+ s['k'+p+'x']=+kx.toFixed(6);s['k'+p+'y']=+ky.toFixed(6);
+ return true;
+}
+const inZone=(t,s,p)=>Math.hypot(t[p+'x']-s[p+'x'],t[p+'y']-s[p+'y'])<=s['r'+p]&&heightError(t,s,p)<=3;
+const span=(s,p)=>s['r'+p]*Math.hypot(s['k'+p+'x']||0,s['k'+p+'y']||0);
 function config(){
  const r=rows[el('jump').value];if(!r)return;
  const s={map:scene(r),mapname:el('mapname').value.trim(),title:el('title').value.trim(),mode:el('tech').value,ra:+el('ra').value,rb:+el('rb').value,ms:+r.duration_ms};
  for(const k of ['ax','ay','az','bx','by','bz'])if(!r[k]?.trim()||!Number.isFinite(s[k]=+r[k]))return;
  if(!Number.isInteger(s.map)||s.map<2||!(s.ms>=120&&s.ms<=2500)||+r.boost!==0||!(+r.ratio>0)||!(r.cap>=500&&r.cap<=825)||r.max_speed>r.cap+3||!(r.path_xy<=r.xy*1.15&&r.path_xy<=r.cap*s.ms/1000+6))return;
+ const terrain=el('terrain').value;
+ if(terrain){
+  const points=Array.from(el('samples').querySelectorAll('input:checked'),c=>rows[c.value]);
+  if(!catalog.some(t=>'kax' in t)){el('fit').textContent='Máy chủ chưa sẵn sàng. Hãy cập nhật BXH trước khi lưu mặt dốc.';return}
+  if(points.length<2){el('fit').textContent='Cần thêm '+(2-points.length)+' nhịp mẫu.';return}
+  for(const p of terrain)if(!fitSlope(s,points,p)){el('fit').textContent='Mẫu tại '+p.toUpperCase()+' chưa đủ phân tán hoặc khác mặt. Thử thêm một điểm lệch sang bên.';return}
+  if(points.some(t=>!inZone(t,s,'a')||!inZone(t,s,'b'))){el('fit').textContent='Có mẫu ngoài bán kính hoặc lệch mặt quá 3 u. Kiểm tra lại vùng A, B và các nhịp đã chọn.';return}
+  el('fit').textContent=Array.from(terrain,p=>'Dốc '+p.toUpperCase()+' · X '+s['k'+p+'x']+' · Y '+s['k'+p+'y']).join(' / ');
+ }
  return s;
 }
 function overlaps(t,s){
- return t.active&&t.map===s.map&&Math.abs(t.az-s.az)<=6&&Math.abs(t.bz-s.bz)<=6&&Math.hypot(t.ax-s.ax,t.ay-s.ay)<=t.ra+s.ra&&Math.hypot(t.bx-s.bx,t.by-s.by)<=t.rb+s.rb;
+ return t.active&&t.map===s.map&&['a','b'].every(p=>Math.abs(t[p+'z']-s[p+'z'])<=6+span(t,p)+span(s,p))&&Math.hypot(t.ax-s.ax,t.ay-s.ay)<=t.ra+s.ra&&Math.hypot(t.bx-s.bx,t.by-s.by)<=t.rb+s.rb;
 }
 function showConfig(reset=true){
  const r=rows[el('jump').value];
  el('create').hidden=!r;el('save').disabled=true;
  if(!r)return;
  if(reset||!el('mapname').value){
+  el('terrain').value='';el('samples').replaceChildren();
+  rows.forEach((t,i)=>{
+   if(t===r||scene(t)!==scene(r)||+t.boost!==0||!(+t.ratio>0)||Math.abs(t.duration_ms-r.duration_ms)>60||t.path_xy>t.xy*1.15||t.path_xy>t.cap*t.duration_ms/1000+6)return;
+   const da=Math.hypot(t.ax-r.ax,t.ay-r.ay),db=Math.hypot(t.bx-r.bx,t.by-r.by);
+   if(!(da<=80&&db<=80))return;
+   const label=make('label','row'),box=make('input');box.type='checkbox';box.value=i;
+   label.append(box,sampleLabel(t)+' · Lệch A '+Math.ceil(da)+' u, B '+Math.ceil(db)+' u');el('samples').append(label);
+  });
   el('mapname').value=mapName(scene(r));el('mapname').readOnly=catalog.some(s=>s.map===scene(r));
   el('title').value='Vị trí '+(1+catalog.filter(s=>s.map===scene(r)).length);
   el('tech').value=['LJ','SBJ'].includes(r.selected_mode)?r.selected_mode:r.v0<r.cap-8?'LJ':'SBJ';
  }
+ el('calibration').hidden=!el('terrain').value;el('fit').textContent='';
  const s=config();el('plot').hidden=!s;el('radii').textContent='';
  const msg=el('check');
- if(!s){msg.textContent='Nhịp thiếu dữ liệu, có tăng tốc ngoài giới hạn hoặc quỹ đạo quá cong. Chọn nhịp khác.';return}
+ if(!s){msg.textContent=el('fit').textContent?'':'Nhịp thiếu dữ liệu, có tăng tốc ngoài giới hạn hoặc quỹ đạo quá cong. Chọn nhịp khác.';return}
  el('plot').src=diagram(s);el('radii').textContent='A ±'+s.ra+' u · B ±'+s.rb+' u · Chiều cao mỗi đầu ±3 u';
  const dup=catalog.find(t=>overlaps(t,s));
  if(dup){msg.textContent='Trùng vùng nhận diện với “'+dup.title+'”.';return}
  if(r.xy<=s.ra+s.rb){msg.textContent='Hai vùng chạm nhau. Hãy giảm bán kính.';return}
- const n=rows.filter(t=>scene(t)===s.map&&Math.abs(t.az-s.az)<=3&&Math.abs(t.bz-s.bz)<=3&&Math.hypot(t.ax-s.ax,t.ay-s.ay)<=s.ra&&Math.hypot(t.bx-s.bx,t.by-s.by)<=s.rb&&Math.abs(t.duration_ms-s.ms)<=60).length;
+ const n=rows.filter(t=>scene(t)===s.map&&inZone(t,s,'a')&&inZone(t,s,'b')&&Math.abs(t.duration_ms-s.ms)<=60).length;
  msg.textContent=n+' / '+rows.length+' nhịp khớp vùng và thời gian '+s.ms+' ±60 ms. Kiểm tra kỹ thuật và chiều nhảy trước khi đăng.';
  el('save').disabled=false;
 }
