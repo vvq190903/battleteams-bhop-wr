@@ -48,7 +48,7 @@ async function reload(){
   const [data,pic]=await Promise.all([rpc('ej_ranks',{sid:s.sid}),s.picture?rpc('ej_photo',{sid:s.sid}).catch(()=>null):null]);
   if(gen!==generation)return;
   s.photo=s.sid===legacy?dust2.photo:pic?'data:image/jpeg;base64,'+pic:diagram(s);
-  selected=s;records=data.filter(valid).map(r=>({...r,photo:s.photo}));
+  selected=s;records=data.filter(validRank).map(r=>({...r,photo:s.photo}));
   el('feedback').textContent=records.length?'':'Chưa có thành tích tại vị trí này.';render();
  }catch{if(gen===generation)el('feedback').textContent='Không tải được BXH. Kiểm tra kết nối hoặc đăng nhập lại.'}
 }

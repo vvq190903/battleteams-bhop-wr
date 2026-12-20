@@ -70,7 +70,8 @@ dl,.media{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}dd{font-size
 'use strict';
 const el=id=>document.getElementById(id);
 const fields=['dz','v0','vavg_xy','max_speed'];
-const valid=r=>r && ['xy',...fields].every(k=>Number.isFinite(r[k])) && r.xy>0 && r.v0>=0 && r.vavg_xy>=0 && r.max_speed>=r.v0;
+const validRank=r=>r && ['xy','dz','vavg_xy','max_speed'].every(k=>Number.isFinite(r[k])) && r.xy>0 && r.vavg_xy>=0 && r.max_speed>=0;
+const valid=r=>validRank(r) && Number.isFinite(r.v0) && r.v0>=0 && r.max_speed>=r.v0;
 function card(r,label){
  const c=el('card').content.firstElementChild.cloneNode(true);
  c.querySelector('small').textContent=label;
@@ -172,5 +173,5 @@ el('draft').onsubmit=e=>{
  el('preview').append(c);
 };
 </script>
-<script src="extreme-editor.js?v=1"></script>
+<script src="extreme-editor.js?v=2"></script>
 </html>
