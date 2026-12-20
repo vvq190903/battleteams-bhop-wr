@@ -14,13 +14,6 @@ button{cursor:pointer;color:#38d9ff}label{display:grid;gap:4px;font-size:14px;fl
 dl,.media{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}dd{font-size:1.35rem;margin:0;font-weight:650;font-variant-numeric:tabular-nums}
 .media{grid-template-columns:1fr 1fr}img,video{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;border-radius:10px;background:#040711}
 @media(max-width:640px){.media{grid-template-columns:1fr}dl{grid-template-columns:1fr 1fr}article,details{padding:14px}}
-.path{gap:10px;margin:15px 0 22px}.path a{padding:7px 15px;border:1px solid #385068;border-radius:8px;background:#102338}
-.path a.current{color:#071a19;background:#38f294;font-weight:700}
-.spot{display:grid;grid-template-columns:1fr 1.2fr;align-items:center;gap:22px;padding:20px;border:1px solid #29465a;border-radius:16px;background:linear-gradient(115deg,#102735,#0c1628);margin-top:16px}
-.spot h2{font-size:clamp(22px,3vw,34px);line-height:1.15}.spot small{color:#38d9ff;letter-spacing:.1em}
-.runs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.runs strong{font-size:1.6rem}.runs h2{font-size:1.15rem}.runs video{margin:14px 0 10px;aspect-ratio:768/540}
-.runs dl{grid-template-columns:repeat(2,1fr);font-size:14px}.runs dd{font-size:1.16rem}
 .runs button{padding:4px 10px;font-size:14px}.runs button[aria-pressed=true]{color:#38f294;border-color:#38f294}
 @media(max-width:740px){.runs,.spot{grid-template-columns:1fr}.runs{gap:0}.spot{padding:14px}}
 .runs{display:block}.runs article:first-child{border-color:#38f29466}
@@ -29,13 +22,13 @@ dl,.media{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}dd{font-size
 .runs video,.runs video+.row{max-width:640px;margin:12px auto}.runs h2{font-size:1.32rem}
 @media(max-width:760px){.runs dl,article dl{grid-template-columns:1fr 1fr}.runs dd{font-size:1rem}.runs dt{font-size:13px}}
 [hidden]{display:none!important}#manage .row{margin:10px 0}#save{background:#38f294;color:#071a19;font-weight:650}button:disabled{opacity:.45}#owner{scroll-margin:20px}#plot{aspect-ratio:5/2}#records{overflow-wrap:anywhere}</style>
+<link rel="stylesheet" href="jump-board.css?v=1">
 <main>
-<nav><a href="./index.html">← BT Bhop World Records</a><small id="count"></small></nav>
-<header><h1>Extreme <span>Jump</span></h1>
-<p>Mỗi tài khoản giữ một lượt tốt nhất cho từng vị trí. Tốc độ cơ bản của vũ khí càng thấp càng xếp cao. Nếu bằng nhau, người rời đất chậm hơn xếp trên. Đơn vị tốc độ là u/s.</p></header>
-<section class="path" aria-label="Kỹ thuật và bản đồ"><a href="#long-jump" id="lj">Long Jump</a><a href="#sbj" id="sbj">SBJ</a><a href="#editor" style="margin-left:auto">Editor</a></section><section class="path" id="maps"></section><section class="path" id="locations"></section>
+<nav><a href="./index.html">← BT Bhop World Records</a><a href="#editor" class="btn" id="editLink">Editor</a></nav>
+<header class="row"><h1>Extreme <span>Jump</span></h1><button id="reload">↻ Cập nhật BXH</button></header>
+<section id="maps" aria-label="Điều hướng"></section>
 <div id="records"></div>
-<p id="feedback" role="status"></p><button id="reload">Cập nhật BXH</button>
+<p id="feedback" role="status"></p>
 <details id="owner"><summary>Extreme Jump Editor · Owner</summary>
 <form id="admin"><label>Email<input type="email" id="mail" autocomplete="username" required></label>
 <label>Mật khẩu<input type="password" id="pass" autocomplete="current-password" required></label>
@@ -125,7 +118,7 @@ function run(r,i){
    load.disabled=true;
    try{
     const data=await rpc('ej_media',{key_id:r.id});if(!data)throw Error();
-    if(!c.isConnected)return;
+    if(!c.isConnected||c.closest("[hidden]")){load.disabled=false;return}
     const url=URL.createObjectURL(new Blob([Uint8Array.from(atob(data),s=>s.charCodeAt(0))],{type:'video/mp4'}));
     urlsLive.push(url);v.src=url;v.controls=true;load.remove();v.play().catch(()=>{});
    }catch{load.disabled=false;load.textContent='Thử tải lại clip'}
@@ -173,5 +166,5 @@ el('draft').onsubmit=e=>{
  el('preview').append(c);
 };
 </script>
-<script src="extreme-editor.js?v=2"></script>
+<script src="extreme-editor.js?v=3"></script>
 </html>

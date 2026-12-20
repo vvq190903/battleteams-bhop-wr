@@ -16,42 +16,111 @@ function diagram(s){
  '<text x="200" y="152" text-anchor="middle" font-family="sans-serif" fill="#edf5ff">XY '+d.toFixed(1)+' u · ΔZ '+(s.bz-s.az).toFixed(1)+' u</text></svg>';
  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
 }
+const make=(tag,cls,text)=>{
+ const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;
+};
+const fmt=n=>Number.isFinite(n)?n.toLocaleString('vi-VN',{maximumFractionDigits:2}):'—';
+const modeName=s=>s.mode==='LJ'?'Long Jump':'SBJ';
+const mapRoute=s=>'#map/'+s.map;
+function heading(name,info){
+ const head=make('div','boardHead');head.append(make('h2','',name),make('small','',info));return head;
+}
+function listRow(name,href,sub,tag){
+ const a=link('',href,false);a.className='listRow';
+ const label=make('div');label.append(make('b','',name),make('small','',sub));
+ a.append(label,make('span','tag',tag),make('span','arrow','→'));return a;
+}
+function ranking(){
+ const board=make('div','board');
+ board.append(heading('Bảng xếp hạng',records.length+' người chơi'));
+ const table=make('table'),head=table.createTHead().insertRow(),body=table.createTBody();
+ const dated=records.some(r=>r.updated&&Number.isFinite(Date.parse(r.updated)));
+ const columns=['Hạng','Người chơi','Vũ khí','Tốc độ','Quãng đường',...(dated?['Ngày lập']:[]),'Chi tiết'];
+ columns.forEach((name,i)=>{
+  const th=make('th','',name);th.scope='col';if(i===3)th.append(make('small','','Vmax – Vavg · u/s'));head.append(th);
+ });
+ let open;
+ records.forEach((r,i)=>{
+  const tr=body.insertRow();tr.className='entry';
+  const cell=(cls,value)=>{const td=tr.insertCell();td.className=cls;td.dataset.label=columns[td.cellIndex];if(value!=null)td.textContent=value;return td};
+  cell('place').append(make('span','medal r'+(i+1),'#'+(i+1)));
+  cell('player',r.player||'Chưa ghi tên');cell('weapon',r.weapon||'Chưa rõ');
+  cell('speed').append(make('span','tag',fmt(r.max_speed)+' – '+fmt(r.vavg_xy)));
+  cell('distance',fmt(r.path)+' u');
+  if(dated)cell('date',r.updated&&Number.isFinite(Date.parse(r.updated))?new Date(r.updated).toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):'—');
+  const btn=make('button','btn','Xem chi tiết →');cell('more').append(btn);
+  const detail=body.insertRow();detail.className='expanded';detail.hidden=true;detail.id='jump-'+i;
+  const area=detail.insertCell();area.colSpan=columns.length;area.className='runs';
+  btn.setAttribute('aria-controls',detail.id);btn.setAttribute('aria-expanded','false');
+  const close=()=>{
+   area.querySelector('video')?.pause();detail.hidden=true;btn.textContent='Xem chi tiết →';btn.setAttribute('aria-expanded','false');open=null;
+  };
+  tr.onclick=()=>{
+   if(!detail.hidden){close();return}
+   open?.();if(!area.childElementCount)area.append(run(r,i));
+   detail.hidden=false;btn.textContent='Thu gọn ↑';btn.setAttribute('aria-expanded','true');open=close;
+  };
+ });
+ board.append(table);
+ if(!records.length)board.append(make('p','hint','Chưa có thành tích tại vị trí này.'));
+ board.append(make('p','hint','Mỗi người giữ một lượt tốt nhất. Vũ khí nặng hơn xếp trên. Nếu cùng tốc độ cơ bản, người rời đất chậm hơn xếp trên.'));
+ return board;
+}
 function render(){
  urlsLive.forEach(u=>URL.revokeObjectURL(u));urlsLive=[];
- const root=el('records');root.replaceChildren();
- if(!selected)return;
- const s=selected,box=document.createElement('div');box.className='spot';
- box.innerHTML='<div><small></small><h2></h2><p></p></div><a target="_blank" rel="noopener"><img alt="Vị trí nhảy từ A đến B"></a>';
- box.querySelector('small').textContent=s.mapname+' / '+(s.mode==='LJ'?'LONG JUMP':'SBJ');
- box.querySelector('h2').textContent=s.title;
- box.querySelector('p').textContent=s.sid===legacy?'Từ mặt thùng thấp, nhảy lên chồng thùng cao sát tường, cạnh cửa sổ vòm.':'Chiều cao '+(s.bz-s.az).toFixed(1)+' u · Hướng A → B';
- box.querySelector('img').src=s.photo;if(!s.photo.startsWith('data:'))box.lastChild.href=s.photo;
- const runs=document.createElement('div');runs.className='runs';runs.append(...records.map(run));
- root.append(box,runs);el('count').textContent=records.length+' lượt đã đăng';
+ const root=el('records'),nav=el('maps');root.replaceChildren();nav.replaceChildren();
+ const [kind,key,id]=location.hash.slice(1).split('/');
+ const sites=catalog.filter(s=>s.active);
+ const groups=new Map();
+ for(const s of sites){if(!groups.has(s.map))groups.set(s.map,[]);groups.get(s.map).push(s)}
+ const map=key==='dust-2'?31:+key,options=groups.get(map);
+ const list=make('div','board');
+ if(!options){
+  list.append(heading('Bản đồ',groups.size+' map · '+sites.length+' vị trí'));
+  for(const group of groups.values()){
+   const s=group[0];list.append(listRow(s.mapname,mapRoute(s),[...new Set(group.map(modeName))].join(' · '),group.length+' vị trí'));
+  }
+  if(!sites.length)list.append(make('p','hint','Chưa có vị trí được công bố.'));
+  root.append(list);return;
+ }
+ nav.append(link('← Bản đồ','#maps',false),make('span','','/'));
+ const s=options.find(x=>id===x.sid);
+ if(!s){
+  nav.append(make('b','',options[0].mapname));
+  list.append(heading('Vị trí nhảy',options.length+' vị trí'));
+  for(const t of options)list.append(listRow(t.title,route(t),'Chiều cao '+fmt(t.bz-t.az)+' u · XY mẫu '+fmt(Math.hypot(t.ax-t.bx,t.ay-t.by))+' u',modeName(t)));
+  root.append(list);return;
+ }
+ nav.append(link(s.mapname,mapRoute(s),false),make('span','','/'),make('b','',s.title));
+ if(!selected)return s;
+ const spot=make('div','spot'),info=make('div'),img=make('img');
+ info.append(make('small','',modeName(s)),make('h2','',s.title),make('p','',s.sid===legacy?'Từ mặt thùng thấp lên chồng thùng cao cạnh cửa sổ vòm.':'Chiều cao '+fmt(s.bz-s.az)+' u · Hướng A → B'));
+ img.src=s.photo;img.alt='Vị trí nhảy '+s.title;
+ const zoom=make('button','thumb');zoom.append(img);
+ zoom.onclick=()=>{
+  const modal=make('dialog'),close=make('button','btn','Đóng ×');
+  modal.append(close,img.cloneNode());close.onclick=()=>modal.close();modal.onclose=()=>modal.remove();document.body.append(modal);modal.showModal();
+ };
+ spot.append(info,zoom);root.append(spot,ranking());
 }
 async function reload(){
  const gen=++generation;
  el('feedback').textContent='Đang tải kết quả…';
- if(location.hash==='#editor'){el('owner').open=true;el('owner').scrollIntoView()}
  try{
   const list=await rpc('ej_catalog',{},session);
   if(gen!==generation)return;
-  catalog=list;manage();selected=null;records=[];render();el('count').textContent='';
-  const [,map,id]=location.hash.split('/'),lj=location.hash.split('/')[0]!=='#sbj';
-  el('lj').classList.toggle('current',lj);el('sbj').classList.toggle('current',!lj);
-  const sites=list.filter(s=>s.active&&s.mode===(lj?'LJ':'SBJ'));
-  const m=sites.find(s=>s.map===(map==='dust-2'?31:+map))?.map??sites[0]?.map;
-  const options=sites.filter(s=>s.map===m),s=options.find(s=>s.sid===id)||options.find(s=>s.sid===legacy)||options[0];
-  el('maps').replaceChildren(...Array.from(new Map(sites.map(x=>[x.map,x])).values(),x=>link(x.mapname,route(x),m===x.map)));
-  el('locations').replaceChildren(...options.map(x=>link(x.title,route(x),x===s)));
-  if(!s){el('feedback').textContent='Chưa có vị trí cho kỹ thuật này.';return}
+  catalog=list;manage();selected=null;records=[];
+  const s=render();
+  if(location.hash==='#editor'){el('owner').open=true;el('owner').scrollIntoView()}
+  if(!s){el('feedback').textContent='';return}
   const [data,pic]=await Promise.all([rpc('ej_ranks',{sid:s.sid}),s.picture?rpc('ej_photo',{sid:s.sid}).catch(()=>null):null]);
   if(gen!==generation)return;
   s.photo=s.sid===legacy?dust2.photo:pic?'data:image/jpeg;base64,'+pic:diagram(s);
   selected=s;records=data.filter(validRank).map(r=>({...r,photo:s.photo}));
-  el('feedback').textContent=records.length?'':'Chưa có thành tích tại vị trí này.';render();
+  el('feedback').textContent='';render();
  }catch{if(gen===generation)el('feedback').textContent='Không tải được BXH. Kiểm tra kết nối hoặc đăng nhập lại.'}
 }
+el('editLink').onclick=()=>{el('owner').open=true;el('owner').scrollIntoView()};
 function manage(){
  if(session && el('local').parentElement!==el('source'))el('source').prepend(el('local'));
  if(!session && el('local').parentElement===el('source'))el('owner').after(el('local'));
