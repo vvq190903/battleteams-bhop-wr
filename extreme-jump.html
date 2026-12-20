@@ -28,20 +28,34 @@ dl,.media{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}dd{font-size
 .runs dl,article dl{grid-template-columns:1.35fr 1fr 1.2fr 1fr;gap:14px;border-top:1px solid #253650;padding-top:14px}
 .runs video,.runs video+.row{max-width:640px;margin:12px auto}.runs h2{font-size:1.32rem}
 @media(max-width:760px){.runs dl,article dl{grid-template-columns:1fr 1fr}.runs dd{font-size:1rem}.runs dt{font-size:13px}}
-</style>
+[hidden]{display:none!important}#manage .row{margin:10px 0}#save{background:#38f294;color:#071a19;font-weight:650}button:disabled{opacity:.45}#owner{scroll-margin:20px}#plot{aspect-ratio:5/2}#records{overflow-wrap:anywhere}</style>
 <main>
 <nav><a href="./index.html">← BT Bhop World Records</a><small id="count"></small></nav>
 <header><h1>Extreme <span>Jump</span></h1>
 <p>Mỗi tài khoản giữ một lượt tốt nhất cho từng vị trí. Tốc độ cơ bản của vũ khí càng thấp càng xếp cao. Nếu bằng nhau, người rời đất chậm hơn xếp trên. Đơn vị tốc độ là u/s.</p></header>
-<section class="path" aria-label="Kỹ thuật và bản đồ"><a href="#long-jump" id="lj">Long Jump</a><a href="#sbj" id="sbj">SBJ</a><span id="divider">/</span><a href="#long-jump/dust-2" id="dust">Dust 2</a></section>
+<section class="path" aria-label="Kỹ thuật và bản đồ"><a href="#long-jump" id="lj">Long Jump</a><a href="#sbj" id="sbj">SBJ</a><a href="#editor" style="margin-left:auto">Editor</a></section><section class="path" id="maps"></section><section class="path" id="locations"></section>
 <div id="records"></div>
 <p id="feedback" role="status"></p><button id="reload">Cập nhật BXH</button>
-<details><summary>Quản lý thành tích · Owner</summary>
+<details id="owner"><summary>Extreme Jump Editor · Owner</summary>
 <form id="admin"><label>Email<input type="email" id="mail" autocomplete="username" required></label>
 <label>Mật khẩu<input type="password" id="pass" autocomplete="current-password" required></label>
 <button>Đăng nhập</button></form>
-<button id="logout" hidden>Đăng xuất</button><p id="authmsg"></p></details>
-<details><summary>Xem thử một lượt trên máy</summary>
+<button id="logout" hidden>Đăng xuất</button><p id="authmsg" role="status"></p>
+<div id="studio" hidden>
+<div id="manage"></div>
+<h2>Thêm vị trí từ nhịp mẫu</h2>
+<p>Mở phần xem thử bên dưới, chọn jumps.csv trong thư mục Videos / Extreme Jump rồi chọn nhịp đã tiếp đất thành công. Chỉ thông số vùng và ảnh bạn chọn được công bố. CSV và video xem thử ở lại máy.</p>
+<div id="source"></div>
+<form id="create" hidden>
+<label>Bản đồ<input id="mapname" required maxlength="50"></label>
+<label>Tên vị trí<input id="title" required maxlength="70"></label>
+<label>Xác nhận kỹ thuật<select id="tech"><option value="LJ">Long Jump</option><option>SBJ</option></select></label>
+<label>Bán kính rời đất A<input id="ra" type="range" min="5" max="80" value="30"></label>
+<label>Bán kính tiếp đất B<input id="rb" type="range" min="5" max="80" value="36"></label>
+<label>Ảnh vị trí F8 (tùy chọn)<input type="file" id="photo" accept="image/jpeg,image/png,image/webp"></label>
+<div style="width:100%"><small id="radii"></small><img id="plot" style="max-height:230px" alt="Sơ đồ dọc theo hướng nhảy"><p id="check" role="status"></p></div>
+<button id="save" disabled>Công bố vị trí</button></form></div></details>
+<details id="local"><summary>Xem thử một lượt trên máy</summary>
 <p>Chọn jumps.csv hoặc CSV của từng nhịp từ Extreme Jump. Dữ liệu, ảnh và clip chỉ dùng để xem trước trong tab này.</p>
 <form id="draft">
 <label>Tệp CSV V10 hoặc Extreme Jump<input type="file" id="csv" accept=".csv" required></label>
@@ -79,24 +93,16 @@ async function request(path,data,token){
  if(!res.ok)throw Error('Request failed');return res.json();
 }
 const rpc=(method,data={},token)=>request('/rest/v1/rpc/'+method,data,token);
-async function reload(){
- el('feedback').textContent='Đang tải kết quả…';
- try{
-  const data=await rpc('ej_board');
-  records=data.filter(valid).map(r=>({...dust2,...r,clip:r.localClip?'media/long-jump/dust-2/326.mp4':''}));
-  el('feedback').textContent='';render();
- }catch{el('feedback').textContent='Không tải được BXH. Hãy kiểm tra kết nối rồi thử lại.'}
-}
-el('reload').onclick=reload;
+el('reload').onclick=()=>reload();
 el('admin').onsubmit=async e=>{
  e.preventDefault();let password=el('pass').value;el('pass').value='';
  try{
   const auth=await request('/auth/v1/token?grant_type=password',{email:el('mail').value.trim(),password});
   if(await rpc('k4_route_role',{},auth.access_token)!=='owner')throw Error();
-  session=auth.access_token;el('admin').style.display='none';el('logout').hidden=false;el('authmsg').textContent='Đã xác nhận Owner.';render();
+  session=auth.access_token;el('admin').style.display='none';el('logout').hidden=false;el('authmsg').textContent='Đã xác nhận Owner.';reload();
  }catch{el('authmsg').textContent='Không thể xác nhận quyền Owner.'}
 };
-el('logout').onclick=()=>{session=null;el('admin').style.display='';el('logout').hidden=true;el('authmsg').textContent='';render()};
+el('logout').onclick=()=>{session=null;el('admin').style.display='';el('logout').hidden=true;el('authmsg').textContent='';manage();render();reload()};
 function run(r,i){
  const c=card(r,'HẠNG '+(i+1));
  if(session){
@@ -137,29 +143,11 @@ function run(r,i){
  c.append(v,speed);
  return c;
 }
-function render(){
- urlsLive.forEach(u=>URL.revokeObjectURL(u));urlsLive=[];
- const lj=location.hash!=='#sbj';
- el('lj').classList.toggle('current',lj);el('sbj').classList.toggle('current',!lj);
- el('dust').hidden=el('divider').hidden=!lj;el('dust').classList.toggle('current',lj);
- const rows=records.filter(r=>r.mode===(lj?'LongJump':'SBJ')&&r.map==='Dust 2');
- el('count').textContent=rows.length+' lượt đã đăng';
- el('records').replaceChildren();
- if(rows.length){
-  const spot=document.createElement('div');spot.className='spot';
-  spot.innerHTML='<div><small>DUST 2  /  LONG JUMP</small><h2>Chồng thùng xanh</h2><p>Từ mặt thùng thấp, lấy đà nhảy lên chồng thùng cao sát tường, cạnh cửa sổ vòm.</p><p>Nhấn vào ảnh để xem vị trí.</p></div><a target="_blank" rel="noopener"><img alt="Điểm lấy đà và chồng thùng xanh đích ở Dust 2"></a>';
-  spot.lastChild.href=spot.querySelector('img').src=rows[0].photo;
-  const runs=document.createElement('div');runs.className='runs';runs.append(...rows.map(run));
-  el('records').append(spot,runs);
- }
- if(!rows.length){const p=document.createElement('p');p.className='empty';p.textContent=records.length?'Chưa có lượt phù hợp với bộ lọc.':'Chưa có lượt được công bố. Mỗi lượt cần có ảnh vị trí và clip thực hiện.';el('records').append(p)}
-}
-window.addEventListener('hashchange',render);reload();
 let rows=[],urls=[];
 function clearPreview(){el('preview').replaceChildren();urls.forEach(u=>URL.revokeObjectURL(u));urls=[]}
 el('draft').oninput=clearPreview;
 el('csv').onchange=async()=>{
- const file=el('csv').files[0];rows=[];el('jump').replaceChildren();el('message').textContent='';
+ const file=el('csv').files[0];rows=[];el('jump').replaceChildren();showConfig();el('message').textContent='';
  if(!file)return;
  try{
   if(file.size>2000000)throw Error();
@@ -169,19 +157,20 @@ el('csv').onchange=async()=>{
    for(const k of ['xy',...fields,'path_xy','last_shift_ms','cap'])r[k]=r[k]?.trim()?Number(r[k]):NaN;return r
   }).filter(r=>valid(r)&&['AB','BA'].includes(r.direction)&&['near','review'].includes(r.match));
   if(!rows.length)throw Error();
-  rows.forEach((r,i)=>el('jump').add(new Option(r.start_s+'s · '+r.direction+' · '+r.xy+' u'+(r.match==='review'?' · cần kiểm tra':''),i)));
+  rows.forEach((r,i)=>el('jump').add(new Option(r.start_s+'s · '+r.direction+' · '+r.xy+' u'+(r.match==='review'?' · cần kiểm tra':''),i)));showConfig();
 
  }catch{el('message').textContent='Không đọc được nhịp hợp lệ. Hãy chọn jumps.csv hoặc CSV trong Crossings.'}
 };
 el('draft').onsubmit=e=>{
  e.preventDefault();clearPreview();const r=rows[el('jump').value];if(!r)return;
  const green=['31','1'].includes(r.map)&&Math.abs(r.ax-7465)<=22&&Math.abs(r.ay-9833)<=48&&Math.abs(r.az-1978.9)<=2&&Math.abs(r.bx-7164)<=30&&Math.abs(r.by-9720)<=52&&Math.abs(r.bz-2144)<=2;
- const map=['31','1'].includes(r.map)?'Dust 2':'Map '+r.map;
+ const map=mapName(scene(r));
  const label=[map,green?dust2.spot:'',r.selected_mode==='LJ'?'Long Jump':r.selected_mode==='SBJ'?'SBJ':''].filter(Boolean).join(' · ');
  const c=card({...r,base:r.cap>0?r.cap/1.25:null,shift:r.last_shift_ms,path:r.path_xy},label);
  const file=el('clip').files[0];
- if(file){const v=document.createElement('video');v.controls=true;v.src=URL.createObjectURL(file);urls.push(v.src);c.append(v)}
+ if(file){const v=document.createElement('video');v.controls=true;v.src=URL.createObjectURL(file);urls.push(v.src);v.onloadedmetadata=()=>{v.currentTime=Math.max(0,+r.start_s-.6)};c.append(v)}
  el('preview').append(c);
 };
 </script>
+<script src="extreme-editor.js?v=1"></script>
 </html>
