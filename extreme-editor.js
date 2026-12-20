@@ -107,8 +107,9 @@ async function reload(){
  const gen=++generation;
  el('feedback').textContent='Đang tải kết quả…';
  try{
-  const list=await rpc('ej_catalog',{},session);
+  const [list,rights]=await Promise.all([rpc('ej_catalog',{},session),session?rpc('ej_access',{},session):null]);
   if(gen!==generation)return;
+  if(rights){owner=rights.owner===true;mine=rights.mine}
   catalog=list;manage();selected=null;records=[];
   const s=render();
   if(location.hash==='#editor'){el('owner').open=true;el('owner').scrollIntoView()}
@@ -127,7 +128,8 @@ function manage(){
  if(session)el('local').open=true;
  el('studio').hidden=!session;el('manage').replaceChildren();
  if(!session)return;
- for(const s of catalog.filter(x=>x.sid!==legacy)){
+ el('myTitle').textContent=owner?'Quản lý vị trí · Owner':'Vị trí của tôi';
+ for(const s of catalog.filter(x=>x.sid!==legacy&&(owner||mine.includes(x.sid)))){
   const row=document.createElement('div');row.className='row';
   const a=link(s.mapname+' · '+s.title+' · '+s.mode,route(s),false);
   if(!s.active)a.removeAttribute('href');
@@ -138,10 +140,21 @@ function manage(){
    try{await rpc('ej_put',{cfg:{sid:s.sid,active:!s.active},pic:null},session);await reload()}
    catch{b.disabled=false;el('authmsg').textContent='Không cập nhật được. Kiểm tra phiên đăng nhập và vị trí trùng.'}
   };
-  const actions=make('section'),rename=make('button','','Đổi tên');
-  rename.type='button';actions.append(rename,b);
+  const actions=make('section'),rename=make('button','','Chỉnh sửa'),measure=make('button','','Đo lại');
+  rename.type='button';if(s.active)actions.append(rename,measure);if(owner)actions.append(b);
+  measure.onclick=()=>{
+   editing=s;el('cancelEdit').hidden=false;el('newTitle').textContent='Đo lại · '+s.title;
+   el('local').open=true;el('draft').reset();rows=[];clearPreview();el('jump').replaceChildren();showConfig();el('newTitle').scrollIntoView();
+  };
   rename.onclick=()=>{
-   const form=make('form'),label=make('label','',s.mapname+' · '+s.mode+' · Tên vị trí');
+   const form=make('form'),label=make('label','',s.mapname+' · Tên vị trí');
+   const tech=make('select'),photo=make('input'),removePic=make('input');
+   tech.add(new Option('Long Jump','LJ'));tech.add(new Option('SBJ','SBJ'));tech.value=s.mode;
+   photo.type='file';photo.accept='image/jpeg,image/png,image/webp';removePic.type='checkbox';
+   const field=(title,input)=>{const l=make('label','',title);l.append(input);form.append(l);return input};
+   form.append(label);field('Kỹ thuật',tech);
+   const radii=['ra','rb'].map((k,i)=>{const n=make('input');n.type='number';n.min=5;n.max=80;n.required=true;n.value=s[k];return field('Bán kính '+(i?'B':'A')+' (u)',n)});
+   field('Thay ảnh (tùy chọn)',photo);if(s.picture)field('Gỡ ảnh minh họa',removePic);
    const input=make('input'),save=make('button','','Lưu tên'),cancel=make('button','','Hủy');
    input.value=s.title;input.required=true;input.maxLength=70;cancel.type='button';
    input.oninput=()=>input.setCustomValidity('');
@@ -151,18 +164,20 @@ function manage(){
     e.preventDefault();
     const title=input.value.trim();
     if(!title){input.setCustomValidity('Nhập tên vị trí.');input.reportValidity();return}
-    if(title===s.title){cancel.click();return}
+    const cfg={sid:s.sid,title,mode:tech.value,ra:+radii[0].value,rb:+radii[1].value};
+    if((cfg.mode!==s.mode||cfg.ra!==s.ra||cfg.rb!==s.rb)&&!confirm('Thay đổi điều kiện cho lượt mới? Các thành tích đã đăng vẫn được giữ.'))return;
     save.disabled=cancel.disabled=input.disabled=true;
     try{
-     await rpc('ej_put',{cfg:{sid:s.sid,active:s.active,title},pic:null},session);
-     el('authmsg').textContent='Đã đổi tên thành “'+title+'”.';
+     const pic=photo.files[0]?await jpeg(photo.files[0]):removePic.checked?'':null;
+     await rpc('ej_edit',{cfg,pic},session);
+     el('authmsg').textContent='Đã lưu “'+title+'”.';
      await reload();
     }catch{
      save.disabled=cancel.disabled=input.disabled=false;
-     el('authmsg').textContent='Chưa lưu được tên. Kiểm tra kết nối và đăng nhập lại nếu cần.';
+     el('authmsg').textContent='Chưa lưu được. Kiểm tra vùng trùng, ảnh hoặc phiên đăng nhập.';
     }
    };
-   label.append(input);form.append(label,save,cancel);form.style.width='100%';
+   label.append(input);form.append(save,cancel);form.style.width='100%';
    row.replaceChildren(form);input.select();
   };
   row.append(a,actions);el('manage').append(row);
@@ -205,7 +220,7 @@ function config(){
  return s;
 }
 function overlaps(t,s){
- return t.active&&t.map===s.map&&['a','b'].every(p=>Math.abs(t[p+'z']-s[p+'z'])<=6+span(t,p)+span(s,p))&&Math.hypot(t.ax-s.ax,t.ay-s.ay)<=t.ra+s.ra&&Math.hypot(t.bx-s.bx,t.by-s.by)<=t.rb+s.rb;
+ return (!editing||t.sid!==editing.sid)&&t.active&&t.map===s.map&&['a','b'].every(p=>Math.abs(t[p+'z']-s[p+'z'])<=6+span(t,p)+span(s,p))&&Math.hypot(t.ax-s.ax,t.ay-s.ay)<=t.ra+s.ra&&Math.hypot(t.bx-s.bx,t.by-s.by)<=t.rb+s.rb;
 }
 function showConfig(reset=true){
  const r=rows[el('jump').value];
@@ -223,6 +238,7 @@ function showConfig(reset=true){
   el('mapname').value=mapName(scene(r));el('mapname').readOnly=catalog.some(s=>s.map===scene(r));
   el('title').value='Vị trí '+(1+catalog.filter(s=>s.map===scene(r)).length);
   el('tech').value=['LJ','SBJ'].includes(r.selected_mode)?r.selected_mode:r.v0<r.cap-8?'LJ':'SBJ';
+  if(editing){el('title').value=editing.title;el('tech').value=editing.mode;el('ra').value=editing.ra;el('rb').value=editing.rb;el('terrain').value=(editing.kax||editing.kay?'a':'')+(editing.kbx||editing.kby?'b':'')}
  }
  el('calibration').hidden=!el('terrain').value;el('fit').textContent='';
  const s=config();el('plot').hidden=!s;el('radii').textContent='';
@@ -239,23 +255,28 @@ function showConfig(reset=true){
 el('jump').onchange=()=>{showConfig();if(el('clip').files.length)el('draft').requestSubmit()};
 el('csv').addEventListener('change',()=>{el('photo').value='';el('clip').value='';clearPreview()});
 el('create').oninput=()=>showConfig(false);
-el('create').onsubmit=async e=>{
- e.preventDefault();const s=config();if(!s||!session||el('save').disabled)return;
- const f=el('photo').files[0];
- if(!confirm('Công khai '+s.title+' · '+s.mapname+' · '+s.mode+(f?' và ảnh đã chọn':'')+'? Vùng nhận diện sẽ được khóa để giữ công bằng.'))return;
- el('save').disabled=true;
- try{
-  let pic=null;
-  if(f){
+async function jpeg(f){
    if(f.size>15000000||!['image/jpeg','image/png','image/webp'].includes(f.type))throw Error();
    const img=await createImageBitmap(f),canvas=document.createElement('canvas'),k=Math.min(1,768/Math.max(img.width,img.height));
    canvas.width=Math.max(1,Math.round(img.width*k));canvas.height=Math.max(1,Math.round(img.height*k));
    canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);img.close();
-   pic=canvas.toDataURL('image/jpeg',.76).split(',')[1];
-  }
-  const sid=await rpc('ej_put',{cfg:s,pic},session);
-  el('photo').value='';el('authmsg').textContent='Đã công bố vị trí. Tiện ích cập nhật trong vòng một phút.';
-  location.hash=route({...s,sid});el('maps').scrollIntoView();
- }catch{el('save').disabled=false;el('check').textContent='Không đăng được. Kiểm tra ảnh, quyền Owner và vị trí trùng rồi thử lại.'}
+   return canvas.toDataURL('image/jpeg',.76).split(',')[1];
+}
+el('cancelEdit').onclick=()=>{
+ editing=null;el('newTitle').textContent='Thêm vị trí từ nhịp mẫu';el('cancelEdit').hidden=true;
+ el('create').reset();el('draft').reset();el('jump').replaceChildren();rows=[];clearPreview();showConfig();
+};
+el('create').onsubmit=async e=>{
+ e.preventDefault();const s=config();if(!s||!session||el('save').disabled)return;
+ const f=el('photo').files[0];
+ if(!confirm((editing?'Đo lại “'+editing.title+'” và giữ nguyên các thành tích hiện có cho ':'Công khai ')+s.title+' · '+s.mapname+' · '+s.mode+(f?' và ảnh đã chọn':'')+'?'))return;
+ if(editing)Object.assign(s,{sid:editing.sid,kax:s.kax||0,kay:s.kay||0,kbx:s.kbx||0,kby:s.kby||0});
+ el('save').disabled=true;
+ try{
+  const sid=await rpc('ej_edit',{cfg:s,pic:f?await jpeg(f):null},session);
+  el('cancelEdit').click();el('authmsg').textContent='Đã lưu vị trí. Tiện ích cập nhật trong vòng một phút.';
+  const next=route({...s,sid});if(location.hash===next)await reload();else location.hash=next;el('maps').scrollIntoView();
+ }catch{el('save').disabled=false;el('check').textContent='Không đăng được. Kiểm tra ảnh, quyền chỉnh sửa và vị trí trùng rồi thử lại.'}
 };
 window.addEventListener('hashchange',reload);reload();
+try{const token=localStorage.getItem(refreshKey);if(token)renew(token,true,++authVersion)}catch{}

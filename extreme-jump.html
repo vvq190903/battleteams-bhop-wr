@@ -29,14 +29,17 @@ dl,.media{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}dd{font-size
 <section id="maps" aria-label="Điều hướng"></section>
 <div id="records"></div>
 <p id="feedback" role="status"></p>
-<details id="owner"><summary>Extreme Jump Editor · Owner</summary>
+<details id="owner"><summary>Extreme Jump Editor · Vị trí của tôi</summary>
+<p>Dùng tài khoản đăng thành tích của bạn. Người tạo có thể sửa vị trí của mình. Chỉ Owner được ẩn vị trí hoặc gỡ thành tích.</p>
 <form id="admin"><label>Email<input type="email" id="mail" autocomplete="username" required></label>
 <label>Mật khẩu<input type="password" id="pass" autocomplete="current-password" required></label>
-<button>Đăng nhập</button></form>
+<label style="display:flex;align-items:center"><input type="checkbox" id="remember"> Ghi nhớ trên máy cá nhân</label>
+<button>Đăng nhập</button><button value="signup">Tạo tài khoản</button></form>
 <button id="logout" hidden>Đăng xuất</button><p id="authmsg" role="status"></p>
 <div id="studio" hidden>
-<div id="manage"></div>
-<h2>Thêm vị trí từ nhịp mẫu</h2>
+<h2 id="myTitle">Vị trí của tôi</h2><div id="manage"></div>
+<h2 id="newTitle">Thêm vị trí từ nhịp mẫu</h2>
+<button id="cancelEdit" hidden>Hủy đo lại</button>
 <p>Mở phần xem thử bên dưới, chọn jumps.csv trong thư mục Videos / Extreme Jump rồi chọn nhịp đã tiếp đất thành công. Chỉ thông số vùng và ảnh bạn chọn được công bố. CSV và video xem thử ở lại máy.</p>
 <div id="source"></div>
 <form id="create" hidden>
@@ -80,7 +83,7 @@ function card(r,label){
  }
  return c;
 }
-let records=[],session=null,urlsLive=[];
+let records=[],session=null,urlsLive=[],owner=false,mine=[],editing=null;
 const originApi='https://fechvwdnwxvkpfrgtlkk.supabase.co';
 async function request(path,data,token){
  const headers={'Content-Type':'application/json',apikey:boardKey};
@@ -90,18 +93,45 @@ async function request(path,data,token){
 }
 const rpc=(method,data={},token)=>request('/rest/v1/rpc/'+method,data,token);
 el('reload').onclick=()=>reload();
+const refreshKey='k4.ej.refresh.v1';
+let refreshTimer,authVersion=0;
+function rememberToken(value){
+ try{if(value)localStorage.setItem(refreshKey,value);else localStorage.removeItem(refreshKey)}catch{}
+}
+function leave(msg=''){
+ ++authVersion;clearTimeout(refreshTimer);rememberToken(null);
+ session=null;owner=false;mine=[];el('cancelEdit').click();
+ el('admin').style.display='';el('logout').hidden=true;el('authmsg').textContent=msg;manage();render();reload();
+}
+async function login(auth,remember,version){
+ if(version!==authVersion)return;
+ if(!auth.access_token)throw Error();
+ const access=await rpc('ej_access',{},auth.access_token);
+ if(version!==authVersion)return;
+ owner=access.owner===true;mine=access.mine;session=auth.access_token;
+ el('admin').style.display='none';el('logout').hidden=false;
+ el('authmsg').textContent=owner?'Đã xác nhận Owner.':'Đã đăng nhập. Bạn có thể thêm và sửa vị trí của mình.';
+ rememberToken(remember?auth.refresh_token:null);
+ clearTimeout(refreshTimer);
+ refreshTimer=setTimeout(()=>renew(auth.refresh_token,remember,version),Math.max(30,(auth.expires_in||3600)-90)*1000);
+ await reload();
+}
+async function renew(token,remember,version){
+ try{await login(await request('/auth/v1/token?grant_type=refresh_token',{refresh_token:token}),remember,version)}
+ catch{if(version===authVersion)leave('Phiên đã hết hạn. Vui lòng đăng nhập lại.')}
+}
 el('admin').onsubmit=async e=>{
- e.preventDefault();let password=el('pass').value;el('pass').value='';
+ e.preventDefault();const password=el('pass').value,signup=e.submitter?.value==='signup',version=++authVersion;el('pass').value='';
  try{
-  const auth=await request('/auth/v1/token?grant_type=password',{email:el('mail').value.trim(),password});
-  if(await rpc('k4_route_role',{},auth.access_token)!=='owner')throw Error();
-  session=auth.access_token;el('admin').style.display='none';el('logout').hidden=false;el('authmsg').textContent='Đã xác nhận Owner.';reload();
- }catch{el('authmsg').textContent='Không thể xác nhận quyền Owner.'}
+  const auth=await request(signup?'/auth/v1/signup':'/auth/v1/token?grant_type=password',{email:el('mail').value.trim(),password});
+  if(signup&&!auth.access_token){el('authmsg').textContent='Kiểm tra email xác nhận rồi đăng nhập bằng tài khoản vừa tạo.';return}
+  await login(auth,el('remember').checked,version);
+ }catch{el('authmsg').textContent=signup?'Chưa tạo được tài khoản. Kiểm tra email và mật khẩu.':'Không đăng nhập được. Kiểm tra tài khoản hoặc kết nối.'}
 };
-el('logout').onclick=()=>{session=null;el('admin').style.display='';el('logout').hidden=true;el('authmsg').textContent='';manage();render();reload()};
+el('logout').onclick=()=>{const token=session;leave();if(token)request('/auth/v1/logout?scope=local',{},token).catch(()=>{})};
 function run(r,i){
  const c=card(r,'HẠNG '+(i+1));
- if(session){
+ if(owner&&session){
   const remove=document.createElement('button');remove.textContent='Gỡ khỏi BXH';
   remove.onclick=async()=>{
    if(!confirm('Gỡ thành tích của '+r.player+' và clip do tiện ích tải lên?'))return;
@@ -171,5 +201,5 @@ el('draft').onsubmit=e=>{
  el('preview').append(c);
 };
 </script>
-<script src="extreme-editor.js?v=5"></script>
+<script src="extreme-editor.js?v=6"></script>
 </html>
