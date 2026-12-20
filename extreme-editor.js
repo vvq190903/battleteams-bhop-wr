@@ -138,7 +138,34 @@ function manage(){
    try{await rpc('ej_put',{cfg:{sid:s.sid,active:!s.active},pic:null},session);await reload()}
    catch{b.disabled=false;el('authmsg').textContent='Không cập nhật được. Kiểm tra phiên đăng nhập và vị trí trùng.'}
   };
-  row.append(a,b);el('manage').append(row);
+  const actions=make('section'),rename=make('button','','Đổi tên');
+  rename.type='button';actions.append(rename,b);
+  rename.onclick=()=>{
+   const form=make('form'),label=make('label','',s.mapname+' · '+s.mode+' · Tên vị trí');
+   const input=make('input'),save=make('button','','Lưu tên'),cancel=make('button','','Hủy');
+   input.value=s.title;input.required=true;input.maxLength=70;cancel.type='button';
+   input.oninput=()=>input.setCustomValidity('');
+   cancel.onclick=()=>{row.replaceChildren(a,actions);rename.focus()};
+   form.onkeydown=e=>{if(e.key==='Escape')cancel.click()};
+   form.onsubmit=async e=>{
+    e.preventDefault();
+    const title=input.value.trim();
+    if(!title){input.setCustomValidity('Nhập tên vị trí.');input.reportValidity();return}
+    if(title===s.title){cancel.click();return}
+    save.disabled=cancel.disabled=input.disabled=true;
+    try{
+     await rpc('ej_put',{cfg:{sid:s.sid,active:s.active,title},pic:null},session);
+     el('authmsg').textContent='Đã đổi tên thành “'+title+'”.';
+     await reload();
+    }catch{
+     save.disabled=cancel.disabled=input.disabled=false;
+     el('authmsg').textContent='Chưa lưu được tên. Kiểm tra kết nối và đăng nhập lại nếu cần.';
+    }
+   };
+   label.append(input);form.append(label,save,cancel);form.style.width='100%';
+   row.replaceChildren(form);input.select();
+  };
+  row.append(a,actions);el('manage').append(row);
  }
  showConfig(false);
 }
